@@ -1,32 +1,19 @@
 """OpenRouter article refinement adapter using the Chat Completions API."""
 import json
 import os
+
+from .env_config import load_local_env
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 DEFAULT_MODEL = "google/gemma-4-26b-a4b-it:free"
 
 
-def _load_local_env():
-    path = os.environ.get("UPSC_ENV_FILE", ".env")
-    try:
-        lines = open(path, encoding="utf-8")
-    except FileNotFoundError:
-        return
-    with lines:
-        for line in lines:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            key, value = key.strip(), value.strip().strip("\"'")
-            if key and key not in os.environ:
-                os.environ[key] = value
 
 
 class OpenRouterAdapter:
     def __init__(self, api_key=None, model=None, timeout=90):
-        _load_local_env()
+        load_local_env()
         self.api_key = api_key or os.environ.get("OPENROUTER_API_KEY", "").strip()
         self.model = model or os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL).strip()
         self.timeout = timeout

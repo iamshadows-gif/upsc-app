@@ -6,6 +6,8 @@ import math
 import os
 from typing import Protocol
 
+from .env_config import load_local_env
+
 
 class ArticleAdapter(Protocol):
     def refine(self, *, pages: list[dict], candidates: list[dict], language: str) -> list[dict]:
@@ -19,6 +21,7 @@ def refine_candidates(pages: list[dict], candidates: list[dict], language: str) 
     UPSC_AI_ADAPTER points to a no-argument factory as package.module:factory.
     Failure is propagated to the job so that incomplete output is never silently used.
     """
+    load_local_env()
     spec = os.environ.get("UPSC_AI_ADAPTER", "").strip()
     if not spec:
         return candidates

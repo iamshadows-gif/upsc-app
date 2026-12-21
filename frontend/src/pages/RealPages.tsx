@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/errors";
 import { DEFAULT_API_BASE_URL } from "../api/createClient";
@@ -37,7 +38,7 @@ export function RealHome() {
   const hi = lang === "hi";
   return <>
     <h1>{hi ? "आपके समाचार पत्र" : "Your newspapers"}</h1>
-    <p className="notice">{hi ? "वास्तविक PDF से निकाला गया पाठ। नोट्स, PYQ, अभ्यास और पुनरावृत्ति अभी उपलब्ध नहीं हैं।" : "Text extracted from real PDFs. Study notes, PYQs, practice and revision are not available yet."}</p>
+    <p className="notice">{hi ? "वास्तविक PDF से निकाला गया पाठ। हर लेख पर AI अभ्यास उपलब्ध है। नोट्स और पुनरावृत्ति अभी उपलब्ध नहीं हैं।" : "Text extracted from real PDFs. AI practice is available on each extracted article. Study notes and revision are not available yet."}</p>
     <UploadPanel />
     <section className="card">
       <h2>{hi ? "पहले अपलोड किए गए" : "Previous uploads"}</h2>
@@ -75,6 +76,37 @@ export function RealEdition() {
   </>;
 }
 
+type Practice = { mcqs: { question: string; options: string[]; answer: number; explanation: string }[]; mains: string[]; model: string };
+
+export function ArticlePractice({ articleId, hi, source = "article" }: { articleId: string; hi: boolean; source?: "article" | "pyq" }) {
+  const [data, setData] = useState<Practice | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [shown, setShown] = useState<number[]>([]);
+  async function generate() {
+    setLoading(true); setMessage(""); setData(null); setShown([]);
+    const base = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+    try {
+      const res = await fetch(base + (source === "pyq" ? "/pyqs/" : "/real/articles/") + encodeURIComponent(articleId) + "/practice?language=" + (hi ? "hi" : "en"), { method: "POST" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message || "Generation failed. Please try again.");
+      setData(body as Practice);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Could not reach the backend."); }
+    finally { setLoading(false); }
+  }
+  return <section className="card">
+    <h2>{hi ? "AI अभ्यास प्रश्न" : "AI practice questions"}</h2>
+    <p>{hi ? "ये AI द्वारा बनाए गए प्रश्न हैं। उत्तर स्रोत से जाँचें।" : "AI-generated practice, not past UPSC questions. Check answers against reliable sources."}</p>
+    <button className="btn btn-primary" onClick={generate} disabled={loading}>{loading ? (hi ? "प्रश्न बन रहे हैं…" : "Generating questions…") : (hi ? "प्रश्न बनाएँ" : "Generate questions")}</button>
+    {message && <p role="alert">{message}</p>}
+    {data && <><h3>Prelims MCQs</h3>{data.mcqs.map((q, i) => <div key={i}>
+      <h4>{i + 1}. {q.question}</h4><ol type="a">{q.options.map((o, j) => <li key={j}>{o}</li>)}</ol>
+      <button className="btn" onClick={() => setShown(old => old.includes(i) ? old.filter(x => x !== i) : [...old, i])}>{shown.includes(i) ? "Hide answer" : "Show answer"}</button>
+      {shown.includes(i) && <p><strong>{String.fromCharCode(65 + q.answer)}. {q.options[q.answer]}</strong> — {q.explanation}</p>}
+    </div>)}<h3>Mains questions</h3><ol>{data.mains.map((q, i) => <li key={i}>{q}</li>)}</ol><p className="muted small">Model: {data.model}</p></>}
+  </section>;
+}
+
 export function RealArticle() {
   const { articleId = "" } = useParams();
   const { lang } = useI18n();
@@ -89,6 +121,7 @@ export function RealArticle() {
       <p className="muted">{state.data.filename} · {sourcePages(state.data, hi)}</p>
       <p className="notice">{hi ? "निकाला गया पाठ जाँचें। इसमें त्रुटियाँ या दूसरे लेख का पाठ हो सकता है।" : "Review this extracted text. It may contain errors or text from another article."}</p>
       <section className="card"><h2>{hi ? "निकाला गया पाठ" : "Extracted text"}</h2><p style={{whiteSpace: "pre-wrap"}}>{state.data.text}</p></section>
+      <ArticlePractice key={articleId} articleId={articleId} hi={hi} />
     </>}
   </>;
 }

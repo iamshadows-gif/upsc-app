@@ -16,11 +16,12 @@ from starlette.concurrency import run_in_threadpool
 from .ingestion import ExtractionError, extract_pdf
 from .articles import separate_pdf
 from .ai_adapter import refine_candidates
+from .question_generation import generate_practice
 from .advertisements import classify_advertisement
 from .image_ads import ImageScanError, ImageScanUnavailable, scan_image_page
 
 log = logging.getLogger(__name__)
-MAX_BYTES = 30 * 1024 * 1024
+MAX_BYTES = 100 * 1024 * 1024
 DATA_DIR = Path(os.environ.get("UPSC_DATA_DIR", "data"))
 DB_PATH = DATA_DIR / "jobs.sqlite3"
 @asynccontextmanager
@@ -118,7 +119,7 @@ async def upload(background_tasks: BackgroundTasks, file: UploadFile = File(...)
     data = await file.read(MAX_BYTES + 1)
     await file.close()
     if len(data) > MAX_BYTES:
-        return error(413, "file_too_large", "PDF must be at most 30 MiB.")
+        return error(413, "file_too_large", "PDF must be at most 100 MiB.")
     if not data or not data.startswith(b"%PDF-"):
         return error(422, "invalid_file", "Choose a non-empty PDF file.")
     job_id = str(uuid4())
@@ -137,7 +138,7 @@ async def image_ad_check(file: UploadFile = File(...), page_number: int = Form(.
     data = await file.read(MAX_BYTES + 1)
     await file.close()
     if len(data) > MAX_BYTES:
-        return error(413, "file_too_large", "PDF must be at most 30 MiB.")
+        return error(413, "file_too_large", "PDF must be at most 100 MiB.")
     if not data.startswith(b"%PDF-"):
         return error(422, "invalid_file", "Choose a non-empty PDF file.")
     try:
@@ -245,6 +246,18 @@ def real_article(article_id: str):
     return {**item, **_sources(row)}
 
 
+@app.post("/api/v1/real/articles/{article_id}/practice")
+def real_article_practice(article_id: str, language: str = Query("en", pattern="^(en|hi)$")):
+    article = real_article(article_id)
+    if isinstance(article, JSONResponse): return article
+    try:
+        return generate_practice(article["headline"], article["text"], language)
+    except ValueError as exc:
+        return error(502, "generation_error", str(exc), True)
+    except RuntimeError as exc:
+        return error(502, "provider_error", str(exc), True)
+
+
 @app.get("/api/v1/pyqs")
 def list_pyqs(year: int | None = None, exam_type: str | None = None,
               limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
@@ -269,6 +282,23 @@ def _pyq_record(row):
     options = item.pop("options_json")
     item["options"] = json.loads(options) if options else None
     return item
+
+
+@app.post("/api/v1/pyqs/{question_id}/practice")
+def pyq_practice(question_id: str, language: str = Query("en", pattern="^(en|hi)$")):
+    with connect() as db:
+        row = db.execute("SELECT question_text,options_json,paper FROM pyq_questions WHERE id=? AND review_status='verified'", (question_id,)).fetchone()
+    if not row:
+        return error(404, "not_found", "PYQ not found.")
+    text = row["question_text"]
+    if row["options_json"]:
+        text += "\nOptions: " + row["options_json"]
+    try:
+        return generate_practice(row["paper"], text, language, source="pyq")
+    except ValueError as exc:
+        return error(502, "generation_error", str(exc), True)
+    except RuntimeError as exc:
+        return error(502, "provider_error", str(exc), True)
 
 
 @app.get("/api/v1/pyqs/{question_id}")

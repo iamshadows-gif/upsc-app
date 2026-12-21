@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArticlePractice } from "./RealPages";
 import { Link, useParams } from "react-router-dom";
 import { ErrorState, EmptyState, Loading } from "../components/StatusViews";
 import { useI18n } from "../i18n/I18nProvider";
@@ -118,7 +119,7 @@ export function PyqsPage() {
 
 export function PyqDetailPage() {
   const { questionId = "" } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { client, epoch } = useStudy();
   const { state, reload } = useAsync((signal) => client.getPyq(questionId, signal), [client, questionId, epoch]);
   return (
@@ -127,7 +128,7 @@ export function PyqDetailPage() {
       <h1>{t("pyq.detailTitle")}</h1>
       {state.status === "loading" ? <Loading label={t("pyq.loadingDetail")} /> : null}
       {state.status === "error" ? <ErrorState error={state.error} onRetry={reload} /> : null}
-      {state.status === "ready" ? <QuestionPreview question={state.data} link={false} /> : null}
+      {state.status === "ready" ? <><QuestionPreview question={state.data} link={false} /><ArticlePractice key={questionId} articleId={questionId} hi={lang === "hi"} source="pyq" /></> : null}
     </>
   );
 }
