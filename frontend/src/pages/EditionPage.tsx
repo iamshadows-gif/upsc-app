@@ -1,0 +1,172 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigationType, useParams, useSearchParams } from "react-router-dom";
+import { LText } from "../components/LText";
+import { EmptyState, ErrorState, Loading } from "../components/StatusViews";
+import { useI18n } from "../i18n/I18nProvider";
+import type { MessageKey } from "../i18n/en";
+import { formatCalendarDate } from "../lib/format";
+import { languageName, subjectLabel } from "../lib/lang";
+import { loadFilters, saveFilters } from "../state/storage";
+import { useStudy } from "../state/StudyProvider";
+import { useAsync } from "../state/useAsync";
+import type { ArticleSummary } from "../types/api";
+
+const norm = (s: string) => s.toLocaleLowerCase().normalize("NFC");
+
+export default function EditionPage() {
+  const { editionId = "" } = useParams();
+  const { t, lang } = useI18n();
+  const { client, bookmarkIds, epoch } = useStudy();
+  const [urlParams, setUrlParams] = useSearchParams();
+  const { state, reload } = useAsync((signal) => client.getEdition(editionId, signal), [client, editionId, epoch]);
+
+  // Filters live in the URL; they are mirrored to sessionStorage so coming back from an article restores them.
+  const params = urlParams.toString() ? urlParams : new URLSearchParams(loadFilters(editionId));
+  const [q, setQ] = useState(() => params.get("q") ?? "");
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== "REPLACE") {
+      const next = urlParams.toString() ? urlParams : new URLSearchParams(loadFilters(editionId));
+      setQ(next.get("q") ?? "");
+    }
+  }, [editionId, navigationType, urlParams]);
+  const subject = params.get("subject") ?? "";
+  const gs = params.get("gs") ?? "";
+  const rel = params.get("rel") ?? "";
+  const savedOnly = params.get("saved") === "1";
+  const hasFilters = !!(q || subject || gs || rel || savedOnly);
+
+  const setFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (key === "q") setQ(value);
+    else if (q) next.set("q", q);
+    else next.delete("q");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    saveFilters(editionId, next.toString());
+    setUrlParams(next, { replace: true });
+  };
+  const clear = () => {
+    setQ("");
+    saveFilters(editionId, "");
+    setUrlParams(new URLSearchParams(), { replace: true });
+  };
+
+  const articles = state.status === "ready" ? state.data.articles : [];
+  const subjects = [...new Set(articles.map((a) => a.subject))].sort();
+  const papers = [...new Set(articles.flatMap((a) => a.gs_papers))].sort();
+
+  const ranked = articles.map((a, i) => ({ a, rank: i + 1 }));
+  const needle = norm(q.trim());
+  const visible = ranked.filter(({ a }) => {
+    if (needle && !norm(a.title.en ?? "").includes(needle) && !norm(a.title.hi ?? "").includes(needle)) return false;
+    if (subject && a.subject !== subject) return false;
+    if (gs && !a.gs_papers.includes(gs)) return false;
+    if (rel && a.relevance !== rel) return false;
+    if (savedOnly && !bookmarkIds.has(a.id)) return false;
+    return true;
+  });
+
+  return (
+    <>
+      <p><Link to="/">← {t("edition.back")}</Link></p>
+      {state.status === "loading" ? <Loading /> : null}
+      {state.status === "error" ? <ErrorState error={state.error} onRetry={reload} /> : null}
+      {state.status === "ready" ? (
+        <>
+          <h1>{t("edition.title")}</h1>
+          <p className="muted">
+            {t("edition.meta", { publication: state.data.edition.publication, date: formatCalendarDate(state.data.edition.date, lang) })}
+          </p>
+
+          {articles.length === 0 ? (
+            <EmptyState title={t("edition.noArticles")} />
+          ) : (
+            <>
+              <form className="filters card" role="search" aria-label={t("edition.filters")} onSubmit={(e) => e.preventDefault()}>
+                <div className="field field-wide">
+                  <label htmlFor="f-q">{t("edition.search")}</label>
+                  <input id="f-q" type="search" value={q} placeholder={t("edition.searchPlaceholder")} onChange={(e) => setFilter("q", e.target.value)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="f-subject">{t("edition.subject")}</label>
+                  <select id="f-subject" value={subject} onChange={(e) => setFilter("subject", e.target.value)}>
+                    <option value="">{t("edition.all")}</option>
+                    {subjects.map((s) => <option key={s} value={s}>{subjectLabel(t, s)}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="f-gs">{t("edition.gs")}</label>
+                  <select id="f-gs" value={gs} onChange={(e) => setFilter("gs", e.target.value)}>
+                    <option value="">{t("edition.all")}</option>
+                    {papers.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="f-rel">{t("edition.relevance")}</label>
+                  <select id="f-rel" value={rel} onChange={(e) => setFilter("rel", e.target.value)}>
+                    <option value="">{t("edition.all")}</option>
+                    {(["high", "medium", "low"] as const).map((r) => (
+                      <option key={r} value={r}>{t(`relevance.filter${r[0].toUpperCase()}${r.slice(1)}` as MessageKey)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field field-check">
+                  <label className="check">
+                    <input type="checkbox" checked={savedOnly} onChange={(e) => setFilter("saved", e.target.checked ? "1" : "")} />
+                    <span>{t("edition.savedOnly")}</span>
+                  </label>
+                </div>
+                <div className="field field-actions">
+                  <button type="button" className="btn" onClick={clear} disabled={!hasFilters}>{t("edition.clear")}</button>
+                </div>
+              </form>
+
+              <p className="small muted" role="status" aria-live="polite">
+                {t("edition.results", { shown: visible.length, total: articles.length })}
+              </p>
+
+              {visible.length === 0 ? (
+                <EmptyState title={t("edition.noResults")}>
+                  <button type="button" className="btn" onClick={clear}>{t("edition.clear")}</button>
+                </EmptyState>
+              ) : (
+                <ol className="headline-list" aria-label={t("edition.list")}>
+                  {visible.map(({ a, rank }) => (
+                    <HeadlineItem key={a.id} article={a} rank={rank} saved={bookmarkIds.has(a.id)} editionLanguage={state.data.edition.language} />
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function HeadlineItem({ article: a, rank, saved, editionLanguage }: { article: ArticleSummary; rank: number; saved: boolean; editionLanguage: string }) {
+  const { t } = useI18n();
+  return (
+    <li className="headline card">
+      <div className="rank" aria-label={t("edition.rank", { n: rank })}>{rank}</div>
+      <div className="headline-body">
+        <h2 className="headline-title">
+          <Link to={`/article/${encodeURIComponent(a.id)}`}>
+            <LText value={a.title} />
+          </Link>
+          {saved ? <span className="saved-mark" title={t("article.unsave")} aria-label={t("nav.saved")}> ★</span> : null}
+        </h2>
+        <ul className="meta-row">
+          <li><span className={`chip chip-rel-${a.relevance}`}>{t(`relevance.${a.relevance}` as MessageKey)}</span></li>
+          <li><span className="chip">{subjectLabel(t, a.subject)}</span></li>
+          {a.gs_papers.map((p) => <li key={p}><span className="chip">{p}</span></li>)}
+          <li className="muted small"><LText value={a.topic} /></li>
+          <li className="muted small">{t("edition.page", { n: a.source.page })}</li>
+          <li className="muted small">{t("pyq.originalLanguage", { lang: languageName(t, editionLanguage) })}</li>
+        </ul>
+        <p className="reason"><span className="muted small">{t("edition.reason")}: </span><LText value={a.reason} /></p>
+      </div>
+    </li>
+  );
+}
