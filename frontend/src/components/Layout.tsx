@@ -41,6 +41,7 @@ export function Layout() {
         </NavLink>
         <nav aria-label={t("nav.main")} className="nav">
           <NavLink to="/" end>{t("nav.today")}</NavLink>
+          <NavLink to="/pyqs">{t("nav.pyqs")}</NavLink>
           {client.mode === "mock" && <>
           <NavLink to="/saved">{t("nav.saved")}</NavLink>
           <NavLink to="/revision">

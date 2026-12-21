@@ -9,6 +9,8 @@ import type {
   Lang,
   PracticeSet,
   Progress,
+  PYQList,
+  PYQRecord,
   ReviewRequest,
   ReviewResult,
 } from "../types/api";
@@ -154,6 +156,18 @@ export class HttpClient implements StudyClient {
       pyqs: arr(a.pyqs),
       cards: arr(a.cards),
     };
+  }
+
+  async listPyqs(params: { year?: number; examType?: "prelims" | "mains"; limit: number; offset: number }, signal?: AbortSignal): Promise<PYQList> {
+    const query = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset) });
+    if (params.year !== undefined) query.set("year", String(params.year));
+    if (params.examType) query.set("exam_type", params.examType);
+    const out = await this.request<PYQList>("GET", `/pyqs?${query.toString()}`, { signal });
+    return { items: arr(out?.items), limit: out?.limit ?? params.limit, offset: out?.offset ?? params.offset };
+  }
+
+  getPyq(questionId: string, signal?: AbortSignal): Promise<PYQRecord> {
+    return this.request<PYQRecord>("GET", `/pyqs/${encodeURIComponent(questionId)}`, { signal });
   }
 
   async getPractice(articleId: string, signal?: AbortSignal): Promise<PracticeSet> {

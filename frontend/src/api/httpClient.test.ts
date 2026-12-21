@@ -32,6 +32,16 @@ describe("HttpClient", () => {
     expect((init?.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
   });
 
+  it("lists PYQs with backend filter and pagination query names and fetches details by id", async () => {
+    const record = { id: "q/1", year: 2020, exam_type: "prelims", paper: "GS I", question_number: "1", language: "en", question_text: "Question?", options: ["A", "B"], source_title: "Official paper", source_url: "https://example.test/paper.pdf", source_page: 2 };
+    const { client, fetchMock } = setup(jsonResponse({ items: [record], limit: 21, offset: 40 }));
+    await expect(client.listPyqs({ year: 2020, examType: "prelims", limit: 21, offset: 40 })).resolves.toEqual({ items: [record], limit: 21, offset: 40 });
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/pyqs?limit=21&offset=40&year=2020&exam_type=prelims`);
+    fetchMock.mockResolvedValueOnce(jsonResponse(record));
+    await expect(client.getPyq("q/1")).resolves.toEqual(record);
+    expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}/pyqs/q%2F1`);
+  });
+
   it("handles 204 responses for PUT and DELETE bookmarks", async () => {
     const { client, fetchMock } = setup(() => Promise.resolve(new Response(null, { status: 204 })));
     await expect(client.saveBookmark("a/b")).resolves.toBeUndefined();
