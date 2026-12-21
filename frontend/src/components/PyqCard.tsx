@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "./Provenance";
 import { LText } from "./LText";
 import { SourceLink } from "./SourceLink";
 import { useI18n } from "../i18n/I18nProvider";
@@ -18,21 +19,34 @@ export function PyqCard({ pyq }: { pyq: PYQ }) {
     <article className="card pyq" aria-label={`${pyq.exam} ${pyq.year}`}>
       <header>
         <ul className="meta-row">
-          <li><span className="chip chip-verified">✓ {t("pyq.verified")}</span></li>
-          <li><strong>{pyq.year}</strong></li>
-          <li lang="en">{pyq.exam}</li>
-          <li lang="en">{pyq.paper}</li>
-          <li>{t("pyq.questionNo", { n: String(pyq.question_no) })}</li>
+          <li>
+            <VerifiedBadge />
+          </li>
+          <li>
+            <strong>{pyq.year}</strong>
+          </li>
+          <li className="badge badge--neutral" lang="en">
+            {pyq.exam}
+          </li>
+          <li className="badge badge--neutral" lang="en">
+            {pyq.paper}
+          </li>
+          <li className="badge badge--neutral">{t("pyq.questionNo", { n: String(pyq.question_no) })}</li>
           <li className="muted small">{t("pyq.originalLanguage", { lang: languageName(t, pyq.original_language) })}</li>
         </ul>
       </header>
 
-      <p className="verbatim" lang={origLang}>{pyq.original_text}</p>
+      <p className="verbatim" lang={origLang}>
+        {pyq.original_text}
+      </p>
+
       {pyq.options.length > 0 ? (
         <ol className="options" aria-label={t("pyq.options")} lang={origLang}>
           {pyq.options.map((o, i) => (
             <li key={i}>
-              <span className="option-letter" aria-hidden="true">({letters[i] ?? i + 1})</span>
+              <span className="option-letter" aria-hidden="true">
+                {letters[i] ?? i + 1}
+              </span>
               <span className="verbatim">{o}</span>
             </li>
           ))}
@@ -42,11 +56,18 @@ export function PyqCard({ pyq }: { pyq: PYQ }) {
       {tr ? (
         <div className="translation">
           <p className="small muted">{t("pyq.translation", { lang: languageName(t, tr.language) })}</p>
-          <p className="verbatim" lang={tr.language === "hi" ? "hi" : "en"}>{tr.text}</p>
+          <p className="verbatim" lang={tr.language === "hi" ? "hi" : "en"}>
+            {tr.text}
+          </p>
           {tr.options.length > 0 ? (
             <ol className="options" lang={tr.language === "hi" ? "hi" : "en"}>
               {tr.options.map((o, i) => (
-                <li key={i}><span className="option-letter" aria-hidden="true">({letters[i] ?? i + 1})</span><span className="verbatim">{o}</span></li>
+                <li key={i}>
+                  <span className="option-letter" aria-hidden="true">
+                    {letters[i] ?? i + 1}
+                  </span>
+                  <span className="verbatim">{o}</span>
+                </li>
               ))}
             </ol>
           ) : null}
@@ -64,8 +85,15 @@ export function PyqCard({ pyq }: { pyq: PYQ }) {
           <span className="muted">{t("pyq.keyMissing")}</span>
         )}
       </p>
-      <p className="small"><span className="muted">{t("pyq.matchReason")}: </span><LText value={pyq.match_reason} /></p>
-      <p className="small"><span className="muted">{t("pyq.source")}: </span><SourceLink source={pyq.source} /></p>
+
+      <p className="small" style={{ margin: 0 }}>
+        <span className="muted">{t("pyq.matchReason")}: </span>
+        <LText value={pyq.match_reason} />
+      </p>
+      <p className="small" style={{ margin: 0 }}>
+        <span className="muted">{t("pyq.source")}: </span>
+        <SourceLink source={pyq.source} />
+      </p>
     </article>
   );
 }

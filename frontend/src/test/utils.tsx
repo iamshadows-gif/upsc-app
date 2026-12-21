@@ -6,6 +6,22 @@ import type { StudyClient } from "../api/studyClient";
 import { MockClient, createMockClient } from "../mocks/mockClient";
 import type { ScenarioId } from "../mocks/scenarios";
 
+interface MediaHooks {
+  notify: () => void;
+  setPrefersDark: (dark: boolean) => void;
+}
+
+/** Simulates a browser width. Breakpoints and component behaviour re-evaluate. */
+export function setViewport(width: number): void {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+  (window as unknown as { __upscMedia?: MediaHooks }).__upscMedia?.notify();
+}
+
+/** Simulates the OS light/dark preference for the "system" theme setting. */
+export function setPrefersDark(dark: boolean): void {
+  (window as unknown as { __upscMedia?: MediaHooks }).__upscMedia?.setPrefersDark(dark);
+}
+
 export function makeMock(scenarios: ScenarioId[] = [], now?: () => Date): MockClient {
   const c = createMockClient({ storage: window.localStorage, latencyMs: 0, now });
   if (scenarios.length) c.setScenarios(scenarios);

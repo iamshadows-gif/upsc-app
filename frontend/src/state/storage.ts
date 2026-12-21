@@ -3,6 +3,7 @@ import type { Lang } from "../types/api";
 /** All browser-persisted keys, versioned. PDF bytes are never stored. */
 export const STORAGE_KEYS = {
   prefs: "upsc.v1.prefs",
+  theme: "upsc.v1.theme",
   drafts: "upsc.v1.drafts",
   filters: (editionId: string) => `upsc.v1.filters.${editionId}`, // sessionStorage
 } as const;
@@ -39,6 +40,28 @@ export function loadPrefs(): Prefs {
 
 export function savePrefs(p: Prefs): void {
   writeJson(local(), STORAGE_KEYS.prefs, p);
+}
+
+/** "system" follows the OS setting; light/dark are explicit student choices. */
+export type ThemeMode = "system" | "light" | "dark";
+
+export function loadTheme(): ThemeMode {
+  try {
+    const raw = local()?.getItem(STORAGE_KEYS.theme);
+    return raw === "light" || raw === "dark" ? raw : "system";
+  } catch {
+    return "system";
+  }
+}
+
+export function saveTheme(mode: ThemeMode): void {
+  try {
+    // Stored as a plain string so the inline bootstrap script in index.html can read it
+    // before React mounts (no flash of the wrong theme).
+    local()?.setItem(STORAGE_KEYS.theme, mode);
+  } catch {
+    /* storage can be unavailable (private mode); the app still works in-memory */
+  }
 }
 
 export interface Draft {
