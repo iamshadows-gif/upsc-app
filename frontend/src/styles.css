@@ -1,5 +1,6 @@
 /* Design system entry point.
-   Order matters: tokens → base → shell → components → screens. */
+   Order matters: fonts → tokens → base → shell → components → screens. */
+@import "./styles/fonts.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/shell.css";

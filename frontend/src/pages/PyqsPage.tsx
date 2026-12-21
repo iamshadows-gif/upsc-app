@@ -140,64 +140,69 @@ export function PyqsPage() {
 
       <ProvenanceLegend />
 
-      <section className="card filterbar" aria-label={t("pyq.filters")}>
+      <section className="filters" aria-label={t("pyq.filters")}>
         {narrow ? (
           <button
             type="button"
-            className="filterbar__toggle"
+            className="filters__toggle"
             aria-expanded={showFilters}
             aria-controls={panelId}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            <span className="filterbar__title">
-              <FilterIcon className="icon-sm" aria-hidden="true" /> {t("pyq.filters")}
-            </span>
-            <ChevronDownIcon className="filterbar__toggle-icon" />
+            <FilterIcon className="icon-sm" aria-hidden="true" />
+            {t("pyq.filters")}
+            {hasFilters ? (
+              <span className="filters__count" aria-hidden="true">
+                {[yearInput, examType].filter(Boolean).length}
+              </span>
+            ) : null}
+            <ChevronDownIcon className="icon-sm filters__toggle-icon" aria-hidden="true" />
           </button>
         ) : (
-          <div className="card-head" style={{ marginBottom: 0 }}>
-            <div className="card-head__text">
-              <h2>
-                <FilterIcon className="icon-sm" aria-hidden="true" /> {t("pyq.filters")}
-              </h2>
-            </div>
-          </div>
+          <p className="filters__label" style={{ alignSelf: "center", margin: 0 }}>
+            <FilterIcon className="icon-sm" aria-hidden="true" /> {t("pyq.filters")}
+          </p>
         )}
 
-        <div id={panelId} hidden={!showFilters} className="stack" style={{ gap: "0.75rem" }}>
-          <div className="filterbar__grid">
-            <div className="field">
-              <label htmlFor="pyq-year">{t("pyq.year")}</label>
-              <input
-                id="pyq-year"
-                type="number"
-                inputMode="numeric"
-                min="1900"
-                max="2100"
-                step="1"
-                value={yearInput}
-                placeholder={t("pyq.yearAny")}
-                onChange={(event) => changeYear(event.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="pyq-exam">{t("pyq.examType")}</label>
-              <select
-                id="pyq-exam"
-                value={examType}
-                onChange={(event) => changeExam(event.target.value as "" | "prelims" | "mains")}
-              >
-                <option value="">{t("pyq.allExamTypes")}</option>
-                <option value="prelims">{t("pyq.prelims")}</option>
-                <option value="mains">{t("pyq.mains")}</option>
-              </select>
-            </div>
-            {hasFilters ? (
-              <button className="btn btn-quiet" type="button" onClick={clearFilters}>
-                {t("pyq.clearFilters")}
-              </button>
-            ) : null}
+        <div id={panelId} hidden={!showFilters} className="filters__panel">
+          <div className="filters__field">
+            <label className="filters__label" htmlFor="pyq-year">
+              {t("pyq.year")}
+            </label>
+            <input
+              id="pyq-year"
+              className="filters__select filters__input"
+              style={{ minWidth: "6.5rem" }}
+              type="number"
+              inputMode="numeric"
+              min="1900"
+              max="2100"
+              step="1"
+              value={yearInput}
+              placeholder={t("pyq.yearAny")}
+              onChange={(event) => changeYear(event.target.value)}
+            />
           </div>
+          <div className="filters__field">
+            <label className="filters__label" htmlFor="pyq-exam">
+              {t("pyq.examType")}
+            </label>
+            <select
+              id="pyq-exam"
+              className="filters__select"
+              value={examType}
+              onChange={(event) => changeExam(event.target.value as "" | "prelims" | "mains")}
+            >
+              <option value="">{t("pyq.allExamTypes")}</option>
+              <option value="prelims">{t("pyq.prelims")}</option>
+              <option value="mains">{t("pyq.mains")}</option>
+            </select>
+          </div>
+          {hasFilters ? (
+            <button className="btn btn-quiet btn-sm filters__clear" type="button" onClick={clearFilters}>
+              {t("pyq.clearFilters")}
+            </button>
+          ) : null}
         </div>
       </section>
 

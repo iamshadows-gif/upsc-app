@@ -15,7 +15,7 @@ import type { LocalizedText } from "../types/api";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="card section" aria-labelledby={id}>
+    <section className="section" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       {children}
     </section>
@@ -113,7 +113,7 @@ export default function ArticlePage() {
       </header>
 
       <div className="split split--reader">
-        <div className="split__main stack">
+        <div className="split__main stack article-body">
           <Section id="s-why" title={t("article.whyInNews")}>
             <LText as="p" value={a.why_in_news} />
           </Section>

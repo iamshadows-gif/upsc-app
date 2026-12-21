@@ -46,6 +46,7 @@ const PALETTE_PREFIXES = [
   "--overlay",
   "--shadow",
   "--gradient",
+  "--tile",
 ];
 
 function customProperties(css: string): string[] {
@@ -128,5 +129,56 @@ describe("HTML shell", () => {
   it("applies the saved theme before React mounts (no flash of the wrong theme)", () => {
     expect(indexHtml).toContain("upsc.v1.theme");
     expect(indexHtml).toContain('document.documentElement.dataset.theme');
+  });
+});
+
+describe("Design language: bento, glass, reading", () => {
+  it("lays the dashboard out as a twelve-column bento grid above 60rem", () => {
+    expect(screens).toMatch(/\.bento\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
+    const desktop = screens.slice(screens.indexOf("@media (min-width: 60rem)"));
+    expect(desktop).toMatch(/\.bento\s*{[^}]*grid-template-columns:\s*repeat\(12,/s);
+    for (const span of ["4", "5", "7"]) {
+      expect(screens).toContain(`.bento__span-${span} {`);
+    }
+    // Tiles never stretch to fill a neighbour's height.
+    expect(screens).toMatch(/\.bento > \*\s*{[^}]*align-self:\s*start/s);
+  });
+
+  it("uses glass for the navigation only", () => {
+    expect(shell).toContain("backdrop-filter: blur(18px)");
+    expect(components).not.toContain("backdrop-filter");
+    expect(screens).not.toContain("backdrop-filter");
+    expect(base).not.toContain("backdrop-filter");
+    // Without backdrop-filter support the header/tab bar fall back to solid surfaces.
+    expect(shell).toContain("@supports not");
+    expect(shell).toMatch(/background:\s*var\(--surface\);/);
+  });
+
+  it("keeps reading and practice on flat surfaces", () => {
+    expect(base).toMatch(/body\s*{[^}]*background:\s*var\(--bg\)/s);
+    // No ambient background image behind content.
+    expect(base).not.toContain("background-image: var(--bg-image)");
+    // Reading body is a serif column with hairline separators, not cards.
+    expect(screens).toMatch(/\.prose\s*{[^}]*font-family:\s*var\(--font-serif\)/s);
+    expect(screens).toMatch(/\.section\s*{[^}]*border-top:\s*1px solid var\(--line\)/s);
+    expect(screens).toContain("counter(section, decimal-leading-zero)");
+  });
+
+  it("keeps the filter toolbar compact instead of stacking full-width fields", () => {
+    expect(components).toMatch(/\.filters\s*{[^}]*display:\s*flex/s);
+    expect(components).toMatch(/\.filters__select\s*{[^}]*width:\s*auto/s);
+    expect(components).toMatch(/\.filters__select\s*{[^}]*min-height:\s*2\.6rem/s);
+    // Phones get the full tap height back.
+    const mobile = components.slice(components.indexOf("@media (max-width: 51.999rem)", components.indexOf(".filters__panel")));
+    expect(mobile).toContain("min-height: var(--tap)");
+  });
+
+  it("self-hosts the typefaces instead of calling a font CDN", () => {
+    expect(entry).toContain('@import "./styles/fonts.css"');
+    const fonts = read("./fonts.css");
+    expect(fonts).toContain('font-family: "Inter Variable"');
+    expect(fonts).toContain('font-family: "Fraunces Variable"');
+    expect(fonts).toContain("format(\"woff2-variations\")");
+    expect(fonts).not.toMatch(/https?:/);
   });
 });

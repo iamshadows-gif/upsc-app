@@ -37,11 +37,20 @@ follow-system** themes, remembers the choice in `localStorage["upsc.v1.theme"]`
 and applies it before the first paint. There is a three-way switch in the header
 on every screen.
 
-Layout is mobile-first with two breakpoints: below `52rem` the header navigation
-becomes a fixed bottom tab bar and secondary panels collapse behind a toggle;
-from `60rem` pages use a content column plus a sticky aside. Every feature —
-upload, extract review, PYQ browser, AI practice, revision, progress — is
-available at both sizes.
+The visual language is minimal and mostly flat: solid surfaces, hairline
+borders, two self-hosted variable fonts (Inter for UI, Fraunces for display and
+reading) and a 12-column **bento grid** on the dashboard, with one dark highlight
+tile. Reading, practice and PYQ screens drop the grid and use a single clean
+column. Glass (translucent + blurred) is used only for the sticky header and the
+phone tab bar.
+
+Filters are a single slim toolbar rather than a stack of large fields; on phones
+it collapses to one `Filters` button with an active-filter count. Layout is
+mobile-first with two breakpoints: below `52rem` the header navigation becomes a
+fixed bottom tab bar and secondary panels collapse behind a toggle; from `60rem`
+pages use the bento grid, a two-column story grid and a content column plus a
+sticky aside. Every feature — upload, extract review, PYQ browser, AI practice,
+revision, progress — is available at both sizes.
 
 Verified PYQs and AI-generated practice always look different and say what they
 are: green seal + "✓ Verified" for authentic past questions, violet sparkle +

@@ -92,6 +92,8 @@ const PAIRS: Pair[] = [
   ["warning text", "--warn-text", "--warn-soft", "--surface"],
   ["error text", "--bad-text", "--bad-soft", "--surface"],
   ["accent badge text", "--accent-text", "--accent-soft", "--surface"],
+  ["ink tile headline", "--tile-ink-fg", "--tile-ink-bg"],
+  ["ink tile secondary text", "--tile-ink-muted", "--tile-ink-bg"],
 ];
 
 const light = tokens(ruleBody(":root {"));
@@ -124,6 +126,7 @@ const PALETTE_PREFIXES = [
   "--overlay",
   "--shadow",
   "--gradient",
+  "--tile",
 ];
 
 describe("Theme switching contract", () => {

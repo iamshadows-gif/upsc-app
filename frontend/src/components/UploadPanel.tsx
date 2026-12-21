@@ -39,7 +39,8 @@ function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function UploadPanel() {
+/** The panel renders either as a standalone card or as a dashboard tile. */
+export function UploadPanel({ className = "card upload upload-card" }: { className?: string }) {
   const { t, lang, setLang } = useI18n();
   const { client } = useStudy();
   const { state, selectFiles, removeFile, submit, resume } = useUploadJob(client, lang);
@@ -93,7 +94,7 @@ export function UploadPanel() {
   const currentStep = state.phase === "ready" ? STEP_COUNT : stageStep(state.stage);
 
   return (
-    <section className="card upload upload-card" aria-labelledby="upload-h" aria-busy={busy}>
+    <section className={className} aria-labelledby="upload-h" aria-busy={busy}>
       <div className="upload__head">
         <span className="upload__icon" aria-hidden="true">
           <UploadIcon />

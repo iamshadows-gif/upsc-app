@@ -2,33 +2,42 @@
    Design tokens
    Light is the default; [data-theme="dark"] on <html> switches the palette.
    Only colour/theme-related tokens are re-declared in the dark block, so the
-   two themes stay in sync (a unit test checks the two blocks define the same
-   custom properties).
+   two themes stay in sync (a unit test checks both blocks define the same
+   custom properties and that every text pair passes WCAG AA).
+
+   Visual direction: clean and minimal, with solid surfaces, hairline borders
+   and almost no shadow. Glass is reserved for the navigation only. Layout is
+   a bento grid on dashboard screens and a plain single column for reading.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
   /* Type ------------------------------------------------------------------ */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Noto Sans Devanagari", "Nirmala UI", "Mangal", "Kohinoor Devanagari", Arial, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
-    "Noto Serif Devanagari", "Noto Serif", "Times New Roman", serif;
+  --font-serif: "Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+    Georgia, "Noto Serif Devanagari", "Noto Serif", "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --text-xs: 0.78rem;
-  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.85rem;
   --text-base: 1rem;
-  --text-md: clamp(1.02rem, 0.99rem + 0.15vw, 1.1rem);
-  --text-lg: clamp(1.15rem, 1.08rem + 0.35vw, 1.35rem);
-  --text-xl: clamp(1.35rem, 1.2rem + 0.7vw, 1.75rem);
-  --text-2xl: clamp(1.6rem, 1.35rem + 1.2vw, 2.2rem);
-  --text-3xl: clamp(1.95rem, 1.5rem + 2vw, 2.9rem);
+  --text-md: clamp(1.04rem, 1rem + 0.16vw, 1.12rem);
+  --text-lg: clamp(1.18rem, 1.1rem + 0.4vw, 1.4rem);
+  --text-xl: clamp(1.4rem, 1.24rem + 0.8vw, 1.85rem);
+  --text-2xl: clamp(1.75rem, 1.45rem + 1.5vw, 2.6rem);
+  --text-3xl: clamp(2.1rem, 1.6rem + 2.4vw, 3.4rem);
+  --text-numeral: clamp(2.4rem, 1.7rem + 3.2vw, 3.9rem);
 
-  --leading-tight: 1.2;
-  --leading-snug: 1.4;
-  --leading-normal: 1.6;
-  --leading-relaxed: 1.75;
+  --leading-tight: 1.1;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  --tracking-display: -0.035em;
+  --tracking-tight: -0.015em;
+  --tracking-caps: 0.12em;
 
   /* Space ---------------------------------------------------------------- */
   --s-1: 0.25rem;
@@ -45,15 +54,15 @@
   --r-xs: 6px;
   --r-sm: 10px;
   --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
+  --r-lg: 18px;
+  --r-xl: 26px;
   --r-full: 999px;
 
   /* Layout --------------------------------------------------------------- */
-  --page-max: 78rem;
-  --aside-width: 21rem;
-  --measure: 68ch;
-  --header-h: 4rem;
+  --page-max: 76rem;
+  --aside-width: 20rem;
+  --measure: 65ch;
+  --header-h: 3.75rem;
   --mobile-nav-h: 3.75rem;
   --tap: 2.75rem;
 
@@ -63,38 +72,36 @@
   --dur: 200ms;
 
   /* Light palette -------------------------------------------------------- */
-  --bg: #f4f2ec;
-  --bg-image:
-    radial-gradient(70rem 32rem at 8% -8%, #e6f1ee 0%, transparent 62%),
-    radial-gradient(60rem 30rem at 92% -4%, #f8eddc 0%, transparent 58%);
+  --bg: #eef1f4;
+  --bg-image: none;
   --surface: #ffffff;
-  --surface-2: #fbfaf6;
-  --surface-3: #f0eee6;
-  --surface-inverse: #141821;
-  --ink: #14181f;
-  --ink-soft: #333a45;
-  --muted: #5d6672;
-  --line: #e3ded2;
-  --line-strong: #cdc6b6;
+  --surface-2: #f5f7f9;
+  --surface-3: #eaeef2;
+  --surface-inverse: #10151b;
+  --ink: #0f1419;
+  --ink-soft: #38414c;
+  --muted: #5b6673;
+  --line: #e2e7ec;
+  --line-strong: #c9d2db;
 
-  --accent: #0d5f66;
-  --accent-hover: #0a4c52;
-  --accent-active: #083c42;
+  --accent: #0e6f63;
+  --accent-hover: #0a5a50;
+  --accent-active: #074740;
   --accent-ink: #ffffff;
-  --accent-soft: #e2f0f1;
-  --accent-soft-2: #d0e5e7;
-  --accent-text: #0a5158;
+  --accent-soft: #e3f1ee;
+  --accent-soft-2: #cde5e1;
+  --accent-text: #0a574e;
 
   --ai: #5b3ce0;
-  --ai-strong: #4a2fc4;
-  --ai-soft: #eee9ff;
-  --ai-line: #cfc2ff;
-  --ai-text: #472bb8;
+  --ai-strong: #4326c9;
+  --ai-soft: #eeeaff;
+  --ai-line: #d3c8ff;
+  --ai-text: #4a2ec2;
 
   --ok: #0f7a4a;
-  --ok-soft: #e3f5ea;
-  --ok-line: #a9dcc0;
-  --ok-text: #0b5f3a;
+  --ok-soft: #e4f5ec;
+  --ok-line: #a7dcc0;
+  --ok-text: #0a5c38;
 
   --warn: #8a5a06;
   --warn-soft: #fdf3d9;
@@ -106,41 +113,46 @@
   --bad-line: #f1b7b2;
   --bad-text: #8d2119;
 
-  --focus: #1d4ed8;
-  --overlay: rgba(18, 22, 30, 0.45);
+  /* Bento tiles: the "ink" tile is a dark panel in the light theme and a
+     teal-tinted panel in the dark theme, so it reads as a highlight in both. */
+  --tile-ink-bg: #12171d;
+  --tile-ink-fg: #f4f7fa;
+  --tile-ink-muted: #a2aebb;
+  --tile-ink-line: rgba(255, 255, 255, 0.16);
 
-  --shadow-1: 0 1px 2px rgba(20, 24, 31, 0.05), 0 1px 3px rgba(20, 24, 31, 0.06);
-  --shadow-2: 0 4px 14px rgba(20, 24, 31, 0.08), 0 1px 3px rgba(20, 24, 31, 0.05);
-  --shadow-3: 0 18px 44px rgba(20, 24, 31, 0.14);
+  --focus: #1557d6;
+  --overlay: rgba(10, 14, 18, 0.42);
 
-  --gradient-accent: linear-gradient(135deg, #0d5f66 0%, #12787a 55%, #1a8f7d 100%);
-  --gradient-ai: linear-gradient(135deg, #5b3ce0 0%, #7b4bea 55%, #9a5cf0 100%);
+  --shadow-1: 0 1px 2px rgba(15, 20, 25, 0.05);
+  --shadow-2: 0 14px 32px -20px rgba(15, 20, 25, 0.4), 0 2px 6px -2px rgba(15, 20, 25, 0.08);
+  --shadow-3: 0 30px 60px -30px rgba(15, 20, 25, 0.4);
+
+  --gradient-accent: linear-gradient(135deg, #0e6f63 0%, #12907f 100%);
+  --gradient-ai: linear-gradient(135deg, #5b3ce0 0%, #7b4bea 60%, #9a5cf0 100%);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0b0f14;
-  --bg-image:
-    radial-gradient(70rem 32rem at 8% -8%, rgba(34, 120, 112, 0.22) 0%, transparent 62%),
-    radial-gradient(60rem 30rem at 92% -4%, rgba(120, 88, 40, 0.18) 0%, transparent 58%);
-  --surface: #121821;
-  --surface-2: #18202a;
-  --surface-3: #1f2833;
-  --surface-inverse: #eef1f6;
+  --bg: #080a0d;
+  --bg-image: none;
+  --surface: #101419;
+  --surface-2: #151a21;
+  --surface-3: #1c232b;
+  --surface-inverse: #f1f4f7;
   --ink: #e9edf2;
-  --ink-soft: #c5ced9;
-  --muted: #93a0b0;
-  --line: #243040;
-  --line-strong: #35455a;
+  --ink-soft: #c3ccd6;
+  --muted: #94a0ad;
+  --line: #212831;
+  --line-strong: #33404d;
 
-  --accent: #43c9b6;
-  --accent-hover: #5fdbc9;
-  --accent-active: #7de6d6;
-  --accent-ink: #052b27;
-  --accent-soft: rgba(67, 201, 182, 0.14);
-  --accent-soft-2: rgba(67, 201, 182, 0.24);
-  --accent-text: #7fe3d3;
+  --accent: #3ec9b4;
+  --accent-hover: #5adcc8;
+  --accent-active: #7ae8d6;
+  --accent-ink: #04231f;
+  --accent-soft: rgba(62, 201, 180, 0.14);
+  --accent-soft-2: rgba(62, 201, 180, 0.26);
+  --accent-text: #7ee6d4;
 
   --ai: #a78bfa;
   --ai-strong: #bda7ff;
@@ -163,15 +175,20 @@
   --bad-line: rgba(248, 113, 113, 0.42);
   --bad-text: #fca5a5;
 
-  --focus: #8ab4ff;
+  --tile-ink-bg: #0e2b27;
+  --tile-ink-fg: #e6fbf5;
+  --tile-ink-muted: #8fd0c4;
+  --tile-ink-line: rgba(126, 230, 212, 0.22);
+
+  --focus: #86b0ff;
   --overlay: rgba(0, 0, 0, 0.6);
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-3: 0 22px 50px rgba(0, 0, 0, 0.55);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 18px 38px -22px rgba(0, 0, 0, 0.85), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 34px 64px -32px rgba(0, 0, 0, 0.9);
 
-  --gradient-accent: linear-gradient(135deg, #2fa596 0%, #43c9b6 55%, #6ee0c9 100%);
-  --gradient-ai: linear-gradient(135deg, #7c5cf0 0%, #a78bfa 55%, #c4b5fd 100%);
+  --gradient-accent: linear-gradient(135deg, #2fa596 0%, #3ec9b4 100%);
+  --gradient-ai: linear-gradient(135deg, #7c5cf0 0%, #a78bfa 60%, #c4b5fd 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
