@@ -1,10 +1,34 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="UPSC newspaper study companion: daily editions, syllabus-linked articles, verified PYQs, practice and revision." />
-    <title>UPSC Newspaper Study — Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="UPSC newspaper study companion: upload the day's paper, read syllabus-linked articles, browse verified PYQs and practise with AI-generated questions."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f2ec" />
+    <title>UPSC Newspaper Study</title>
+    <!--
+      Applies the saved theme before the first paint so a dark-mode student never
+      sees a white flash. Mirrors state/ThemeProvider.tsx and STORAGE_KEYS.theme
+      ("upsc.v1.theme", values "system" | "light" | "dark").
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("upsc.v1.theme");
+          var dark = stored === "dark" || ((stored === null || stored === "system") &&
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var theme = dark ? "dark" : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0f14" : "#f4f2ec");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

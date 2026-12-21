@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import { countWords, formatNumber } from "../lib/format";
 import { loadDraft, saveDraft } from "../state/storage";
 import type { MainsPrompt } from "../types/api";
+import { AiBadge } from "./Provenance";
 import { LText } from "./LText";
 
 function MainsCard({ prompt, n }: { prompt: MainsPrompt; n: number }) {
@@ -32,35 +33,61 @@ function MainsCard({ prompt, n }: { prompt: MainsPrompt; n: number }) {
   };
 
   const time = savedAt
-    ? new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { timeStyle: "short", dateStyle: "short" }).format(new Date(savedAt))
+    ? new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { timeStyle: "short", dateStyle: "short" }).format(
+        new Date(savedAt),
+      )
     : "";
 
   return (
-    <div className="card question">
-      <p className="small muted">
-        <span className="chip chip-generated">{t("practice.generated")}</span> <span>{t("mains.prompt", { n })}</span>
-      </p>
-      <LText as="p" className="prompt" value={prompt.prompt} />
-      <p className="small muted">{t("mains.limit", { n: formatNumber(prompt.word_limit, lang) })}</p>
-      <label htmlFor={areaId}>{t("mains.draftLabel")}</label>
-      <textarea id={areaId} rows={8} value={value} onChange={(e) => setValue(e.target.value)} aria-describedby={`${areaId}-meta`} />
-      <p id={`${areaId}-meta`} className="small" aria-live="polite">
+    <div className="card question mains-card">
+      <div className="question__meta">
+        <span className="cluster">
+          <AiBadge />
+          <span>{t("mains.prompt", { n })}</span>
+        </span>
+        <span className="badge badge--neutral">{t("mains.limit", { n: formatNumber(prompt.word_limit, lang) })}</span>
+      </div>
+
+      <LText as="p" className="question__stem" value={prompt.prompt} />
+
+      <label htmlFor={areaId} className="field-label">
+        {t("mains.draftLabel")}
+      </label>
+      <textarea
+        id={areaId}
+        rows={8}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-describedby={`${areaId}-meta`}
+        placeholder={t("mains.placeholder")}
+      />
+      <p id={`${areaId}-meta`} className="word-count" aria-live="polite">
         <span className={over > 0 ? "error-text" : ""}>{t("mains.words", { n: words })}</span>
         {over > 0 ? <span className="error-text"> · {t("mains.over", { n: over })}</span> : null}
         {" · "}
         <span className="muted">{failed ? t("mains.saveFailed") : dirty ? t("mains.unsaved") : savedAt ? t("mains.saved", { time }) : t("mains.notSaved")}</span>
       </p>
+
       <div className="actions">
-        <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty}>{t("mains.save")}</button>
-        <button type="button" className="btn" aria-expanded={open} aria-controls={pointsId} onClick={() => setOpen(!open)}>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={!dirty}>
+          {t("mains.save")}
+        </button>
+        <button type="button" className="btn btn-quiet" aria-expanded={open} aria-controls={pointsId} onClick={() => setOpen(!open)}>
           {open ? t("mains.hide") : t("mains.reveal")}
         </button>
       </div>
+
       <div id={pointsId} hidden={!open}>
         {open ? (
           <>
             <h4>{t("mains.points")}</h4>
-            <ul className="bullets">{prompt.discussion_points.map((p, i) => <li key={i}><LText value={p} /></li>)}</ul>
+            <ul className="bullets">
+              {prompt.discussion_points.map((p, i) => (
+                <li key={i}>
+                  <LText value={p} />
+                </li>
+              ))}
+            </ul>
             <p className="notice">{t("mains.noGrading")}</p>
           </>
         ) : null}
@@ -73,8 +100,10 @@ export function MainsPractice({ prompts }: { prompts: MainsPrompt[] }) {
   const { t } = useI18n();
   if (prompts.length === 0) return <p className="muted">{t("practice.noMains")}</p>;
   return (
-    <>
-      {prompts.map((p, i) => <MainsCard key={p.id} prompt={p} n={i + 1} />)}
-    </>
+    <div className="stack">
+      {prompts.map((p, i) => (
+        <MainsCard key={p.id} prompt={p} n={i + 1} />
+      ))}
+    </div>
   );
 }

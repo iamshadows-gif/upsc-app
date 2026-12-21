@@ -86,6 +86,7 @@ Nothing secret is read or bundled.
 | Key | Store | Content |
 | --- | --- | --- |
 | `upsc.v1.prefs` | localStorage | `{language:"en"|"hi"}` |
+| `upsc.v1.theme` | localStorage | `"light" \| "dark" \| "system"` (added in the design refresh; read by the inline script in `index.html` before first paint) |
 | `upsc.v1.drafts` | localStorage | `{[mains_question_id]:{text,saved_at}}` |
 | `upsc.v1.filters.<editionId>` | sessionStorage | edition filter query string |
 | `upsc.v1.mock.state` | localStorage | mock attempts, bookmarks, reviews, card due dates |

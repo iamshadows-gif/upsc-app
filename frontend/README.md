@@ -29,6 +29,27 @@ Node **>= 20.19** (tested with 20.20.2) and npm 10.
 
 The built app uses a `HashRouter` and a relative base, so `dist/` can be served from any static host or sub-path.
 
+## Design, themes and responsive layout
+
+The UI is a single design system built on CSS custom properties in
+`src/styles/tokens.css` (light and dark palettes). It ships **light, dark and
+follow-system** themes, remembers the choice in `localStorage["upsc.v1.theme"]`
+and applies it before the first paint. There is a three-way switch in the header
+on every screen.
+
+Layout is mobile-first with two breakpoints: below `52rem` the header navigation
+becomes a fixed bottom tab bar and secondary panels collapse behind a toggle;
+from `60rem` pages use a content column plus a sticky aside. Every feature —
+upload, extract review, PYQ browser, AI practice, revision, progress — is
+available at both sizes.
+
+Verified PYQs and AI-generated practice always look different and say what they
+are: green seal + "✓ Verified" for authentic past questions, violet sparkle +
+"AI-generated" for practice, with an explainer legend on the question bank.
+
+See [`DESIGN.md`](./DESIGN.md) for tokens, breakpoints, provenance rules and the
+accessibility checks (WCAG AA verified for both themes).
+
 ## Modes
 
 Copy `.env.example` to `.env` to change them.
@@ -77,12 +98,19 @@ Toggled on `/#/demo`, stored in `localStorage` (`upsc.v1.mock.scenarios`).
 src/api         StudyClient interface, HttpClient (fetch + AbortController), error type, client factory
 src/mocks       MockClient, fixtures, answer key (mock-only), scenarios, synthetic PYQs
 src/pages       Today, Edition, Article, PYQs, Practice, Cards, Revision, Progress, Saved, Demo
-src/components  Layout, upload panel, MCQ/Mains/review flows, citations, PYQ card, status views
+src/components  Layout, theme toggle, upload panel, MCQ/Mains/review flows, citations, PYQ card,
+                provenance badges, icons, status views
 src/i18n        en / hi dictionaries (Hindi is type-checked against English keys), provider, text fallback
-src/state       providers, storage keys, async + upload polling hooks
+src/state       providers (study, theme), storage keys, async + upload polling hooks
+src/styles      tokens, base, shell, components, screens (imported by src/styles.css)
+src/lib         formatting, PYQ/citation helpers, media-query hook, language labels
 src/types       API contract v1 types
 scripts         make-sample-pdf.mjs (regenerates public/samples/demo-edition.pdf)
 ```
+
+`npm test` covers the original functional suite plus theme switching, phone vs
+desktop behaviour at 375 px and 1440 px, provenance labelling, per-route
+accessibility structure and CSS/token audits (WCAG AA contrast in both themes).
 
 Components never call `fetch` or import fixtures; they use the `StudyClient` from context.
 

@@ -8,23 +8,26 @@ export default function RevisionPage() {
   const { t } = useI18n();
   const { client, epoch, progress } = useStudy();
   const { state, reload } = useAsync((signal) => client.getDueReviews(signal), [client, epoch]);
+
   return (
-    <>
-      <h1>{t("review.title")}</h1>
+    <div className="page">
+      <header className="page-hero">
+        <h1>{t("review.title")}</h1>
+        <p className="muted">{t("review.dueCount", { n: progress?.due_count ?? (state.status === "ready" ? state.data.items.length : 0) })}</p>
+      </header>
+
       {state.status === "loading" ? <Loading /> : null}
       {state.status === "error" ? <ErrorState error={state.error} onRetry={reload} /> : null}
+
       {state.status === "ready" ? (
-        <>
-          <p className="muted">{t("review.dueCount", { n: progress?.due_count ?? state.data.items.length })}</p>
-          <ReviewSession
-            cards={state.data.items}
-            emptyTitle={t("review.done")}
-            emptyHelp={t("review.doneHelp")}
-            doneTitle={t("review.done")}
-            doneHelp={t("review.doneHelp")}
-          />
-        </>
+        <ReviewSession
+          cards={state.data.items}
+          emptyTitle={t("review.done")}
+          emptyHelp={t("review.doneHelp")}
+          doneTitle={t("review.done")}
+          doneHelp={t("review.doneHelp")}
+        />
       ) : null}
-    </>
+    </div>
   );
 }

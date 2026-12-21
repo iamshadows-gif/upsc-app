@@ -7,7 +7,8 @@ import { formatTimestampDate, newId } from "../lib/format";
 import { useStudy } from "../state/StudyProvider";
 import type { Card, Rating } from "../types/api";
 import { LText } from "./LText";
-import { EmptyState } from "./StatusViews";
+import { DoneState, EmptyState } from "./StatusViews";
+import { ClockIcon } from "./icons";
 
 const RATINGS: Rating[] = ["again", "hard", "good", "easy"];
 
@@ -38,18 +39,21 @@ export function ReviewSession({ cards, emptyTitle, emptyHelp, doneTitle, doneHel
     return (
       <EmptyState title={emptyTitle}>
         {emptyHelp ? <p className="muted">{emptyHelp}</p> : null}
-        <Link className="btn" to="/progress">{t("review.viewProgress")}</Link>
+        <Link className="btn" to="/progress">
+          {t("review.viewProgress")}
+        </Link>
       </EmptyState>
     );
   }
 
   if (index >= cards.length) {
     return (
-      <div className="state state-done" role="status">
-        <h2>✓ {doneTitle}</h2>
+      <DoneState title={`✓ ${doneTitle}`}>
         <p>{doneHelp}</p>
-        <Link className="btn btn-primary" to="/progress">{t("review.viewProgress")}</Link>
-      </div>
+        <Link className="btn btn-primary" to="/progress">
+          {t("review.viewProgress")}
+        </Link>
+      </DoneState>
     );
   }
 
@@ -85,16 +89,35 @@ export function ReviewSession({ cards, emptyTitle, emptyHelp, doneTitle, doneHel
 
   return (
     <div className="card flashcard">
-      <p className="small muted">{t("review.cardOf", { n: index + 1, total: cards.length })}</p>
-      <h2 className="card-front"><span className="visually-hidden">{t("review.front")}: </span><LText value={card.front} /></h2>
+      <div className="question__meta">
+        <span>
+          <ClockIcon className="icon-sm" aria-hidden="true" /> {t("review.cardOf", { n: index + 1, total: cards.length })}
+        </span>
+        <span className="badge badge--neutral">
+          {Math.round((index / cards.length) * 100)}%
+        </span>
+      </div>
+
+      <div className="progress-track" aria-hidden="true">
+        <div className="progress-track__fill" style={{ width: `${(index / cards.length) * 100}%` }} />
+      </div>
+
+      <h2 className="flashcard__front">
+        <span className="visually-hidden">{t("review.front")}: </span>
+        <LText value={card.front} />
+      </h2>
 
       {revealed ? (
-        <div className="card-back" aria-live="polite">
+        <div className="flashcard__back" aria-live="polite">
           <p className="small muted">{t("review.back")}</p>
           <LText as="p" className="answer" value={card.back} />
         </div>
       ) : (
-        <button type="button" className="btn btn-primary" onClick={() => setRevealed(true)}>{t("review.reveal")}</button>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={() => setRevealed(true)}>
+            {t("review.reveal")}
+          </button>
+        </div>
       )}
 
       <div role="group" aria-label={t("review.rate")} className="rating-row">
@@ -104,21 +127,36 @@ export function ReviewSession({ cards, emptyTitle, emptyHelp, doneTitle, doneHel
           </button>
         ))}
       </div>
-      {busy ? <p className="small muted" role="status">{t("review.saving")}</p> : null}
-      {error ? <p role="alert" className="error-text">{t("review.rateError")}</p> : null}
+
+      {busy ? (
+        <p className="small muted" role="status" style={{ margin: 0 }}>
+          {t("review.saving")}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="error-text" style={{ margin: 0 }}>
+          {t("review.rateError")}
+        </p>
+      ) : null}
 
       {rated ? (
         <div role="status" className="feedback">
-          <p><strong>{t("review.next", { date: formatTimestampDate(nextDue, lang) })}</strong></p>
+          <p>
+            <strong>{t("review.next", { date: formatTimestampDate(nextDue, lang) })}</strong>
+          </p>
           <div className="actions">
             <button type="button" className="btn btn-primary" onClick={advance}>
               {index + 1 < cards.length ? t("review.nextCard") : t("review.finish")}
             </button>
-            <Link className="btn btn-quiet" to={`/article/${encodeURIComponent(card.article_id)}`}>{t("review.fromArticle")}</Link>
+            <Link className="btn btn-quiet" to={`/article/${encodeURIComponent(card.article_id)}`}>
+              {t("review.fromArticle")}
+            </Link>
           </div>
         </div>
       ) : (
-        <p className="small"><Link to={`/article/${encodeURIComponent(card.article_id)}`}>{t("review.fromArticle")}</Link></p>
+        <p className="small" style={{ margin: 0 }}>
+          <Link to={`/article/${encodeURIComponent(card.article_id)}`}>{t("review.fromArticle")}</Link>
+        </p>
       )}
     </div>
   );

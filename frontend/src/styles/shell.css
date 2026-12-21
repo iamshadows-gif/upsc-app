@@ -1,0 +1,421 @@
+/* ==========================================================================
+   App shell: header, navigation, theme + language controls, footer
+   The navigation is a single DOM element. On desktop it sits in the header as
+   a pill row; below 52rem the same element becomes the fixed bottom tab bar,
+   so there are never duplicate landmarks or duplicate links.
+   ========================================================================== */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.5vw, 2.25rem);
+}
+
+.skip-link {
+  position: fixed;
+  left: var(--s-3);
+  top: -6rem;
+  z-index: 60;
+  padding: 0.65rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top var(--dur) var(--ease);
+}
+.skip-link:focus {
+  top: var(--s-3);
+  color: var(--bg);
+}
+
+/* Demo ribbon ------------------------------------------------------------- */
+
+.demo-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: 0.45rem clamp(1rem, 3.5vw, 2.25rem);
+  background: var(--warn-soft);
+  border-bottom: 1px solid var(--warn-line);
+  color: var(--warn-text);
+  font-size: var(--text-sm);
+}
+.demo-ribbon a {
+  color: var(--warn-text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.demo-ribbon a:hover {
+  color: var(--warn-text);
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  min-height: var(--header-h);
+  padding-block: var(--s-2);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+}
+.brand:hover {
+  color: var(--ink);
+}
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: var(--r-sm);
+  background: var(--gradient-accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-1);
+}
+.brand__mark .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 2;
+}
+.brand__name {
+  display: none;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand__name--short {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex: none;
+}
+
+/* Navigation -------------------------------------------------------------- */
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--tap);
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--r-full);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.nav-link:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.nav-link.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.nav-link .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: var(--r-full);
+  background: var(--warn);
+  color: #fff;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+[data-theme="dark"] .count-badge {
+  color: #1a1206;
+}
+
+/* Language + theme switches ---------------------------------------------- */
+
+.lang-switch,
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+}
+
+.lang-switch button,
+.theme-switch button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 1.9rem;
+  min-width: 2.1rem;
+  padding: 0.15rem 0.5rem;
+  border: 0;
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.lang-switch button:hover,
+.theme-switch button:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.lang-switch button[aria-pressed="true"],
+.theme-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.theme-switch button[aria-pressed="true"] {
+  color: var(--accent-text);
+}
+.theme-switch .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Main + footer ----------------------------------------------------------- */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) var(--s-8);
+}
+
+.main-inner {
+  min-width: 0;
+}
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  padding-block: var(--s-5);
+}
+.site-footer__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+}
+.site-footer p {
+  margin: 0;
+  max-width: 48ch;
+}
+.footer-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Desktop: brand name in full, header nav inline. */
+@media (min-width: 52rem) {
+  .brand__name {
+    display: inline;
+  }
+  .brand__name--short {
+    display: none;
+  }
+}
+
+/* Mobile: bottom tab bar --------------------------------------------------- */
+
+@media (max-width: 51.999rem) {
+  .site-header__inner {
+    gap: var(--s-2);
+  }
+  .brand {
+    font-size: var(--text-base);
+  }
+  .brand__mark {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0.35rem max(0.35rem, env(safe-area-inset-left)) calc(0.35rem + env(safe-area-inset-bottom))
+      max(0.35rem, env(safe-area-inset-right));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 24px rgba(15, 20, 28, 0.1);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-link {
+    flex: 1 1 0;
+    min-width: 4rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0.3rem 0.25rem;
+    border-radius: var(--r-md);
+    font-size: 0.66rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .nav-link .icon {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .nav-link.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .count-badge {
+    position: absolute;
+    margin-left: 1.1rem;
+    margin-bottom: 1.1rem;
+    min-width: 1.1rem;
+    min-height: 1.1rem;
+    font-size: 0.65rem;
+  }
+  .nav-link {
+    position: relative;
+  }
+  .nav-link--optional {
+    display: none;
+  }
+
+  /* The fixed tab bar sits over the footer, so only the footer needs room. */
+  .main {
+    padding-bottom: var(--s-5);
+  }
+
+  .site-footer {
+    padding-bottom: calc(var(--mobile-nav-h) + var(--s-4) + env(safe-area-inset-bottom));
+  }
+
+  .lang-switch,
+  .theme-switch {
+    padding: 2px;
+  }
+  .lang-switch button {
+    min-width: 2rem;
+    min-height: 2rem;
+    padding-inline: 0.35rem;
+    font-size: var(--text-xs);
+  }
+  .theme-switch button {
+    min-width: 2rem;
+    min-height: 2rem;
+    padding-inline: 0.25rem;
+  }
+  .theme-switch .icon {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+}
+
+/* Very small phones: keep the header on one line. */
+@media (max-width: 20rem) {
+  .brand__name--short {
+    display: none;
+  }
+  .lang-switch button {
+    padding-inline: 0.3rem;
+  }
+}
+
+@media (min-width: 20.001rem) and (max-width: 51.999rem) {
+  .brand__name--short {
+    display: inline;
+    max-width: 6.5rem;
+  }
+}
+
+/* Mid-size desktops (tablet landscape, small laptops): keep the header on one line. */
+@media (min-width: 52rem) and (max-width: 74rem) {
+  .site-header__inner {
+    gap: var(--s-2) var(--s-4);
+  }
+  .brand__name {
+    max-width: 9rem;
+  }
+  .nav-link {
+    padding-inline: 0.55rem;
+    font-size: var(--text-xs);
+  }
+  .nav-link .icon {
+    display: none;
+  }
+}

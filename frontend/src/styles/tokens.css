@@ -1,0 +1,182 @@
+/* ==========================================================================
+   Design tokens
+   Light is the default; [data-theme="dark"] on <html> switches the palette.
+   Only colour/theme-related tokens are re-declared in the dark block, so the
+   two themes stay in sync (a unit test checks the two blocks define the same
+   custom properties).
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Type ------------------------------------------------------------------ */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans Devanagari", "Nirmala UI", "Mangal", "Kohinoor Devanagari", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Noto Serif Devanagari", "Noto Serif", "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: clamp(1.02rem, 0.99rem + 0.15vw, 1.1rem);
+  --text-lg: clamp(1.15rem, 1.08rem + 0.35vw, 1.35rem);
+  --text-xl: clamp(1.35rem, 1.2rem + 0.7vw, 1.75rem);
+  --text-2xl: clamp(1.6rem, 1.35rem + 1.2vw, 2.2rem);
+  --text-3xl: clamp(1.95rem, 1.5rem + 2vw, 2.9rem);
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
+
+  /* Space ---------------------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+
+  /* Shape ---------------------------------------------------------------- */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-full: 999px;
+
+  /* Layout --------------------------------------------------------------- */
+  --page-max: 78rem;
+  --aside-width: 21rem;
+  --measure: 68ch;
+  --header-h: 4rem;
+  --mobile-nav-h: 3.75rem;
+  --tap: 2.75rem;
+
+  /* Motion --------------------------------------------------------------- */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  /* Light palette -------------------------------------------------------- */
+  --bg: #f4f2ec;
+  --bg-image:
+    radial-gradient(70rem 32rem at 8% -8%, #e6f1ee 0%, transparent 62%),
+    radial-gradient(60rem 30rem at 92% -4%, #f8eddc 0%, transparent 58%);
+  --surface: #ffffff;
+  --surface-2: #fbfaf6;
+  --surface-3: #f0eee6;
+  --surface-inverse: #141821;
+  --ink: #14181f;
+  --ink-soft: #333a45;
+  --muted: #5d6672;
+  --line: #e3ded2;
+  --line-strong: #cdc6b6;
+
+  --accent: #0d5f66;
+  --accent-hover: #0a4c52;
+  --accent-active: #083c42;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f0f1;
+  --accent-soft-2: #d0e5e7;
+  --accent-text: #0a5158;
+
+  --ai: #5b3ce0;
+  --ai-strong: #4a2fc4;
+  --ai-soft: #eee9ff;
+  --ai-line: #cfc2ff;
+  --ai-text: #472bb8;
+
+  --ok: #0f7a4a;
+  --ok-soft: #e3f5ea;
+  --ok-line: #a9dcc0;
+  --ok-text: #0b5f3a;
+
+  --warn: #8a5a06;
+  --warn-soft: #fdf3d9;
+  --warn-line: #ebd08a;
+  --warn-text: #6f4905;
+
+  --bad: #a7281f;
+  --bad-soft: #fdeceb;
+  --bad-line: #f1b7b2;
+  --bad-text: #8d2119;
+
+  --focus: #1d4ed8;
+  --overlay: rgba(18, 22, 30, 0.45);
+
+  --shadow-1: 0 1px 2px rgba(20, 24, 31, 0.05), 0 1px 3px rgba(20, 24, 31, 0.06);
+  --shadow-2: 0 4px 14px rgba(20, 24, 31, 0.08), 0 1px 3px rgba(20, 24, 31, 0.05);
+  --shadow-3: 0 18px 44px rgba(20, 24, 31, 0.14);
+
+  --gradient-accent: linear-gradient(135deg, #0d5f66 0%, #12787a 55%, #1a8f7d 100%);
+  --gradient-ai: linear-gradient(135deg, #5b3ce0 0%, #7b4bea 55%, #9a5cf0 100%);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0b0f14;
+  --bg-image:
+    radial-gradient(70rem 32rem at 8% -8%, rgba(34, 120, 112, 0.22) 0%, transparent 62%),
+    radial-gradient(60rem 30rem at 92% -4%, rgba(120, 88, 40, 0.18) 0%, transparent 58%);
+  --surface: #121821;
+  --surface-2: #18202a;
+  --surface-3: #1f2833;
+  --surface-inverse: #eef1f6;
+  --ink: #e9edf2;
+  --ink-soft: #c5ced9;
+  --muted: #93a0b0;
+  --line: #243040;
+  --line-strong: #35455a;
+
+  --accent: #43c9b6;
+  --accent-hover: #5fdbc9;
+  --accent-active: #7de6d6;
+  --accent-ink: #052b27;
+  --accent-soft: rgba(67, 201, 182, 0.14);
+  --accent-soft-2: rgba(67, 201, 182, 0.24);
+  --accent-text: #7fe3d3;
+
+  --ai: #a78bfa;
+  --ai-strong: #bda7ff;
+  --ai-soft: rgba(167, 139, 250, 0.16);
+  --ai-line: rgba(167, 139, 250, 0.45);
+  --ai-text: #c9b8ff;
+
+  --ok: #4ade9b;
+  --ok-soft: rgba(74, 222, 155, 0.14);
+  --ok-line: rgba(74, 222, 155, 0.42);
+  --ok-text: #86efbe;
+
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --warn-line: rgba(251, 191, 36, 0.42);
+  --warn-text: #fcd34d;
+
+  --bad: #f87171;
+  --bad-soft: rgba(248, 113, 113, 0.14);
+  --bad-line: rgba(248, 113, 113, 0.42);
+  --bad-text: #fca5a5;
+
+  --focus: #8ab4ff;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 22px 50px rgba(0, 0, 0, 0.55);
+
+  --gradient-accent: linear-gradient(135deg, #2fa596 0%, #43c9b6 55%, #6ee0c9 100%);
+  --gradient-ai: linear-gradient(135deg, #7c5cf0 0%, #a78bfa 55%, #c4b5fd 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur: 1ms;
+  }
+}
