@@ -9,6 +9,21 @@ import { STORAGE_KEYS } from "../state/storage";
 
 const REPO_TITLE = "How the repo rate affects borrowing";
 
+describe("PYQ browser", () => {
+  it("shows a truthful empty question bank and supports year and exam type filters", async () => {
+    const client = makeMock();
+    const list = vi.spyOn(client, "listPyqs");
+    renderApp({ client, route: "/pyqs" });
+    expect(await screen.findByRole("heading", { name: "Previous Year Questions" })).toBeInTheDocument();
+    expect(await screen.findByText("No verified questions yet")).toBeInTheDocument();
+    expect(screen.getByText(/question bank is currently empty/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Sample question/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Year"), "2020");
+    await userEvent.selectOptions(screen.getByLabelText("Exam type"), "mains");
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ year: 2020, examType: "mains", limit: 21, offset: 0 }, expect.any(AbortSignal)));
+  });
+});
+
 describe("Today", () => {
   it("shows state from the client and opens the sample edition", async () => {
     const user = userEvent.setup();

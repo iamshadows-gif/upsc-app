@@ -12,6 +12,8 @@ import type {
   Lang,
   PracticeSet,
   Progress,
+  PYQList,
+  PYQRecord,
   Rating,
   ReviewRequest,
   ReviewResult,
@@ -276,6 +278,16 @@ export class MockClient implements StudyClient {
       article.pyqs = [...article.pyqs, ...preview];
     }
     return this.shape(article);
+  }
+
+  async listPyqs(params: { year?: number; examType?: "prelims" | "mains"; limit: number; offset: number }, signal?: AbortSignal): Promise<PYQList> {
+    await this.wait(signal);
+    return { items: [], limit: params.limit, offset: params.offset };
+  }
+
+  async getPyq(_questionId: string, signal?: AbortSignal): Promise<PYQRecord> {
+    await this.wait(signal);
+    throw new ApiError({ code: "not_found", message: "PYQ not found", retryable: false, status: 404 });
   }
 
   async getPractice(articleId: string, signal?: AbortSignal): Promise<PracticeSet> {

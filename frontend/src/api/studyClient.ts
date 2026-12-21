@@ -9,6 +9,8 @@ import type {
   Lang,
   PracticeSet,
   Progress,
+  PYQList,
+  PYQRecord,
   ReviewRequest,
   ReviewResult,
 } from "../types/api";
@@ -24,6 +26,8 @@ export interface StudyClient {
   listEditions(signal?: AbortSignal): Promise<{ items: Edition[] }>;
   getEdition(editionId: string, signal?: AbortSignal): Promise<EditionDetail>;
   getArticle(articleId: string, signal?: AbortSignal): Promise<Article>;
+  listPyqs(params: { year?: number; examType?: "prelims" | "mains"; limit: number; offset: number }, signal?: AbortSignal): Promise<PYQList>;
+  getPyq(questionId: string, signal?: AbortSignal): Promise<PYQRecord>;
   getPractice(articleId: string, signal?: AbortSignal): Promise<PracticeSet>;
   submitAttempt(req: AttemptRequest, signal?: AbortSignal): Promise<AttemptResult>;
   getProgress(signal?: AbortSignal): Promise<Progress>;

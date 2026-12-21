@@ -52,6 +52,27 @@ export interface Passage {
   source: Source;
 }
 
+/** A verified past-paper question returned by GET /pyqs. */
+export interface PYQRecord {
+  id: string;
+  year: number;
+  exam_type: "prelims" | "mains";
+  paper: string;
+  question_number: string;
+  language: string;
+  question_text: string;
+  options: string[] | null;
+  source_title: string;
+  source_url: string;
+  source_page: number;
+}
+
+export interface PYQList {
+  items: PYQRecord[];
+  limit: number;
+  offset: number;
+}
+
 export interface PYQTranslation {
   language: string;
   text: string;

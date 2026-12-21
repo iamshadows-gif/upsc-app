@@ -8,6 +8,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import PracticePage from "./pages/PracticePage";
 import ProgressPage from "./pages/ProgressPage";
 import PyqPage from "./pages/PyqPage";
+import { PyqDetailPage, PyqsPage } from "./pages/PyqsPage";
 import RevisionPage from "./pages/RevisionPage";
 import SavedPage from "./pages/SavedPage";
 import TodayPage from "./pages/TodayPage";
@@ -21,6 +22,8 @@ export function AppRoutes() {
       <Route index element={<RealHome />} />
       <Route path="edition/:editionId" element={<RealEdition />} />
       <Route path="article/:articleId" element={<RealArticle />} />
+      <Route path="pyqs" element={<PyqsPage />} />
+      <Route path="pyqs/:questionId" element={<PyqDetailPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Route></Routes>
   );
@@ -28,6 +31,8 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<TodayPage />} />
+        <Route path="pyqs" element={<PyqsPage />} />
+        <Route path="pyqs/:questionId" element={<PyqDetailPage />} />
         <Route path="edition/:editionId" element={<EditionPage />} />
         <Route path="article/:articleId" element={<ArticlePage />} />
         <Route path="article/:articleId/pyqs" element={<PyqPage />} />
