@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/errors";
 import { DEFAULT_API_BASE_URL } from "../api/createClient";
@@ -20,7 +20,7 @@ import { useAsync } from "../state/useAsync";
 type Edition = { id: string; filename: string; candidate_count: number };
 type Candidate = { id: string; page: number; source_pages?: number[]; continued_on?: number | null; headline: string };
 
-type EditionDetail = { id: string; filename: string; candidates: Candidate[]; excluded_advertisements: number };
+type EditionDetail = { ocr?: { completed: number; total: number; failed_pages: number[] }; id: string; filename: string; candidates: Candidate[]; excluded_advertisements: number };
 type Article = Candidate & { edition_id: string; filename: string; text: string; review_required: boolean };
 
 function useSourcePages() {
@@ -54,6 +54,24 @@ async function get<T>(path: string, signal: AbortSignal): Promise<T> {
 export function RealHome() {
   const { t } = useI18n();
   const { state, reload } = useAsync((signal) => get<{ items: Edition[] }>("/editions", signal), []);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  async function deleteUploads(id?: string, filename?: string) {
+    if (!window.confirm(id ? `Delete "${filename}" and its extracted articles?` : "Delete all uploaded newspapers and their extracted articles?")) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const base = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+      const response = await fetch(`${base}/real/editions${id ? "/" + encodeURIComponent(id) : ""}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      reload();
+    } catch {
+      setDeleteError("Could not delete the newspaper. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
 
   return (
     <div className="page">
@@ -75,6 +93,10 @@ export function RealHome() {
               </div>
             </div>
 
+            {deleteError && <p role="alert">{deleteError}</p>}
+            {state.status === "ready" && state.data.items.length > 0 && (
+              <button type="button" className="btn btn-sm" disabled={deleting} onClick={() => void deleteUploads()}>Delete all uploads</button>
+            )}
             {state.status === "loading" && <Loading />}
             {state.status === "error" && <ErrorState error={state.error} onRetry={reload} />}
             {state.status === "ready" &&
@@ -92,6 +114,7 @@ export function RealHome() {
                           {t("real.candidateCount", { n: e.candidate_count })}
                         </span>
                       </span>
+                      <button type="button" className="btn btn-sm" disabled={deleting} onClick={() => void deleteUploads(e.id, e.filename)}>Delete</button>
                       <Link className="btn btn-primary btn-sm" to={`/edition/${encodeURIComponent(e.id)}`}>
                         {t("real.open")}
                         <ArrowRightIcon />
@@ -113,7 +136,7 @@ export function RealHome() {
 
 export function RealEdition() {
   const { editionId = "" } = useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const sourcePages = useSourcePages();
   const { state, reload } = useAsync(
     (signal) => get<EditionDetail>(`/editions/${encodeURIComponent(editionId)}`, signal),
@@ -138,6 +161,7 @@ export function RealEdition() {
             <p className="eyebrow">{t("real.editionLabel")}</p>
             <h1 lang="en">{state.data.filename}</h1>
             <p className="notice notice--warn">{t("real.candidateNotice")}</p>
+            {state.data.ocr && state.data.ocr.failed_pages.length > 0 ? <p className="notice notice--warn" role="alert">{lang === "hi" ? "इन पृष्ठों पर OCR विफल रहा या कोई लेख नहीं मिला" : "OCR failed or found no article text on pages"}: {state.data.ocr.failed_pages.join(", ")}. {lang === "hi" ? "मूल PDF जाँचें।" : "Check the original PDF."}</p> : null}
             <div className="page-hero__meta">
               <span className="badge badge--accent">
                 <NewspaperIcon />
@@ -338,6 +362,43 @@ export function ArticlePractice({ articleId, source = "article" }: { articleId: 
   );
 }
 
+function ArticleSummary({ articleId }: { articleId: string }) {
+  const { lang } = useI18n();
+  const [summary, setSummary] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setSummary("");
+    setError("");
+    const base = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+    fetch(`${base}/real/articles/${encodeURIComponent(articleId)}/summary?language=${lang}`, {
+      method: "POST",
+      signal: controller.signal,
+    }).then(async (response) => {
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "Unable to generate summary.");
+      setSummary(body.summary);
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Unable to generate summary.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [articleId, lang, attempt]);
+
+  return <section className="card" aria-labelledby="summary-heading">
+    <h2 id="summary-heading">{lang === "hi" ? "AI सारांश" : "AI-generated summary"}</h2>
+    <p className="muted small">{lang === "hi" ? "तथ्यों को मूल लेख से जाँचें।" : "Check facts against the original article. AI can make mistakes."}</p>
+    {loading && <p role="status">{lang === "hi" ? "सारांश बन रहा है…" : "Generating summary…"}</p>}
+    {error && <div role="alert"><p>{error}</p><button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>Retry</button></div>}
+    {summary && <div className="prose"><p>{summary}</p></div>}
+  </section>;
+}
+
 export function RealArticle() {
   const { articleId = "" } = useParams();
   const { t } = useI18n();
@@ -390,6 +451,7 @@ export function RealArticle() {
 
           <div className="split split--reader">
             <div className="split__main stack">
+              <ArticleSummary key={articleId} articleId={articleId} />
               <section className="card" aria-labelledby="extracted-h">
                 <div className="card-head">
                   <div className="card-head__text">

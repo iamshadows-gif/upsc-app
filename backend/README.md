@@ -21,7 +21,7 @@ Image OCR is an optional, CPU-intensive feature. Install it in the same environm
 
 The result is a page-level hint. Separate signals can occur in unrelated parts of a page, and an image-based ad can lack detectable text. A negative result does not guarantee that a page has no ads. This check does not yet locate ad boundaries or automatically hide article candidates. Examine the page before making a decision.
 
-The service stores extracted text and job metadata under `data/` by default, configurable using `UPSC_DATA_DIR`. It does not save the original PDFs. Uploads are capped at 30 MiB and 200 pages. Background work runs inside the server process. Restarting interrupts in-flight jobs and they are marked failed at the next startup. Use one server worker for this early prototype.
+The service stores extracted text and job metadata under `data/` by default, configurable using `UPSC_DATA_DIR`. It does not save the original PDFs. Uploads are capped at 100 MiB and 200 pages. Background work runs inside the server process. Restarting interrupts in-flight jobs and they are marked failed at the next startup. Use one server worker for this early prototype.
 
 Run tests with `python -m pytest`. Do not commit newspaper text or personal data.
 

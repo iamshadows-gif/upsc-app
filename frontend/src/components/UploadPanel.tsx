@@ -20,6 +20,7 @@ function stageStep(stage: string | null): number {
     case "extracting_pages":
     case "extracting_text":
       return 1;
+    case "ocr_pages":
     case "separating_articles":
     case "finding_articles":
       return 2;
@@ -45,6 +46,7 @@ export function UploadPanel({ className = "card upload upload-card" }: { classNa
   const { client } = useStudy();
   const { state, selectFiles, removeFile, submit, resume } = useUploadJob(client, lang);
   const [dragging, setDragging] = useState(false);
+  const [englishPdf, setEnglishPdf] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const busy = state.phase === "submitting" || state.phase === "queued" || state.phase === "processing";
@@ -61,6 +63,7 @@ export function UploadPanel({ className = "card upload upload-card" }: { classNa
 
   const stageText = (stage: string) => {
     if (stage === "extracting_pages") return lang === "hi" ? "पृष्ठ पढ़ रहे हैं" : "Reading pages";
+    if (stage === "ocr_pages") return lang === "hi" ? "OCR से पृष्ठ पढ़ रहे हैं" : "Reading pages with OCR";
     if (stage === "separating_articles") return lang === "hi" ? "संभावित लेख ढूँढ रहे हैं" : "Finding article candidates";
     if (stage === "articles_detected") return lang === "hi" ? "संभावित लेख तैयार हैं" : "Article candidates ready";
     return KNOWN_STAGES.includes(stage) ? t(`upload.stage.${stage}` as MessageKey) : stage;
@@ -179,8 +182,9 @@ export function UploadPanel({ className = "card upload upload-card" }: { classNa
         </div>
       ) : null}
 
+      <label><input type="checkbox" checked={englishPdf} onChange={(e) => setEnglishPdf(e.target.checked)} disabled={busy} /> English PDF: use Docling OCR for unreadable pages</label>
       <div className="actions actions--stretch">
-        <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmit} onClick={submit}>
+        <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmit} onClick={() => submit(englishPdf)}>
           <UploadIcon />
           {state.phase === "failed" ? t("upload.retry") : t("upload.submit")}
         </button>
@@ -201,7 +205,7 @@ export function UploadPanel({ className = "card upload upload-card" }: { classNa
               const active = currentStep === index && state.phase !== "ready";
               return (
                 <li key={key} data-state={done ? "done" : active ? "active" : "todo"} aria-current={active ? "step" : undefined}>
-                  <span>{t(key)}</span>
+                  <span>{client.mode !== "mock" && index === 2 ? (lang === "hi" ? "OCR और तैयारी" : "OCR and finishing") : t(key)}</span>
                 </li>
               );
             })}
@@ -214,6 +218,8 @@ export function UploadPanel({ className = "card upload upload-card" }: { classNa
             </div>
           ) : null}
 
+          {state.ocr && state.stage === "ocr_pages" ? <p className="small" aria-live="polite">{lang === "hi" ? "OCR पृष्ठ पूरे" : "OCR pages completed"}: {state.ocr.completed} / {state.ocr.total}</p> : null}
+          {state.ocr && state.ocr.failed_pages.length > 0 ? <p className="notice notice--warn" role="alert">{lang === "hi" ? "इन पृष्ठों पर OCR विफल रहा या कोई लेख नहीं मिला" : "OCR failed or found no article text on pages"}: {state.ocr.failed_pages.join(", ")}. {lang === "hi" ? "मूल PDF जाँचें।" : "Check the original PDF."}</p> : null}
           {state.phase === "ready" ? (
             <div className="stack-sm">
               <p className="ok-text" style={{ margin: 0 }}>

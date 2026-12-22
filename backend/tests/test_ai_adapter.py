@@ -58,3 +58,14 @@ def test_adapter_cannot_mutate_original_input(monkeypatch):
     install_adapter(monkeypatch, refine)
     assert refine_candidates(pages, candidates, "en")[0]["text"] == "changed"
     assert pages[0]["text"] == candidates[0]["text"].lower() == "original"
+
+
+def test_adapter_selected_from_env_file(monkeypatch, tmp_path):
+    monkeypatch.delenv("UPSC_AI_ADAPTER", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text("UPSC_AI_ADAPTER=test_custom_adapter:factory\n", encoding="utf8")
+    monkeypatch.setenv("UPSC_ENV_FILE", str(env_file))
+    module = ModuleType("test_custom_adapter")
+    module.factory = lambda: type("Adapter", (), {"refine": staticmethod(lambda **kwargs: [])})()
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    assert refine_candidates([], [{"text": "old"}], "en") == []

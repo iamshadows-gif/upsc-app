@@ -115,10 +115,11 @@ export class HttpClient implements StudyClient {
     }
   }
 
-  async createEdition(file: File, studyLanguage: Lang, signal?: AbortSignal): Promise<{ job_id: string }> {
+  async createEdition(file: File, studyLanguage: Lang, signal?: AbortSignal, englishPdf = false): Promise<{ job_id: string }> {
     const form = new FormData();
     form.append("file", file, file.name);
     form.append("study_language", studyLanguage);
+    form.append("english_pdf", String(englishPdf));
     // No Content-Type header: the browser adds the multipart boundary.
     const out = await this.request<{ job_id?: string }>("POST", "/editions", { body: form, signal });
     if (!out || typeof out.job_id !== "string" || !out.job_id) {

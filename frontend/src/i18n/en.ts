@@ -90,7 +90,7 @@ export const en = {
   "upload.openEdition": "Open edition",
   "upload.retry": "Retry",
   "upload.resume": "Resume checking",
-  "upload.timeout": "We stopped checking after five minutes. The job may still be running.",
+  "upload.timeout": "We stopped checking after 30 minutes. The job may still be running.",
   "upload.lostContact": "Lost contact with the server while checking the job.",
   "upload.mockNotice": "Demo mode: your PDF stays on this device and is never read or uploaded. The result is a fixed example edition, not an analysis of your file.",
   "upload.httpNotice": "Your PDF is sent to the study server for processing.",

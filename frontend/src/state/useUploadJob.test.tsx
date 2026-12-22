@@ -53,7 +53,7 @@ describe("upload polling", () => {
     act(() => result.current.selectFiles([pdfFile()]));
     act(() => result.current.submit());
     await tick(0);
-    expect(createEdition).toHaveBeenCalledWith(expect.any(File), "hi", expect.any(AbortSignal));
+    expect(createEdition).toHaveBeenCalledWith(expect.any(File), "hi", expect.any(AbortSignal), false);
     expect(getJob).toHaveBeenCalledTimes(1);
     expect(result.current.state.phase).toBe("processing");
     await tick(POLL_INTERVAL_MS - 1);
@@ -64,6 +64,20 @@ describe("upload polling", () => {
     expect(result.current.state).toMatchObject({ phase: "ready", editionId: "ed1" });
     await tick(POLL_INTERVAL_MS * 5);
     expect(getJob).toHaveBeenCalledTimes(3);
+  });
+
+  it("passes the OCR opt-in and retains OCR progress and failures", async () => {
+    const ocrJob: Job = { ...processing, stage: "ocr_pages", progress: 77, ocr: { completed: 1, total: 2, failed_pages: [1] } };
+    const done: Job = { ...ready, ocr: { completed: 2, total: 2, failed_pages: [1] } };
+    const { client, createEdition } = stubClient([ocrJob, done]);
+    const { result } = renderHook(() => useUploadJob(client, "en"));
+    act(() => result.current.selectFiles([pdfFile()]));
+    act(() => result.current.submit(true));
+    await tick(0);
+    expect(createEdition).toHaveBeenCalledWith(expect.any(File), "en", expect.any(AbortSignal), true);
+    expect(result.current.state.ocr).toEqual(ocrJob.ocr);
+    await tick(POLL_INTERVAL_MS);
+    expect(result.current.state.ocr).toEqual(done.ocr);
   });
 
   it("stops polling on unmount", async () => {

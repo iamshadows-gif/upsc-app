@@ -138,6 +138,7 @@ export interface Job {
   /** 0-100 or null */
   progress: number | null;
   edition_id: string | null;
+  ocr?: { completed: number; total: number; failed_pages: number[] };
   error: ApiErrorBody | null;
 }
 

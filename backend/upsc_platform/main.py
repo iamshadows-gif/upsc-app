@@ -17,6 +17,7 @@ from .ingestion import ExtractionError, extract_pdf
 from .articles import separate_pdf
 from .ai_adapter import refine_candidates
 from .question_generation import generate_practice
+from .summary_generation import generate_summary
 from .advertisements import classify_advertisement
 from .image_ads import ImageScanError, ImageScanUnavailable, scan_image_page
 
@@ -32,7 +33,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="UPSC Platform", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
 
 
 @app.get("/health")
@@ -49,6 +50,8 @@ def connect():
         id TEXT PRIMARY KEY, status TEXT NOT NULL, stage TEXT NOT NULL,
         progress INTEGER, edition_id TEXT, error TEXT, filename TEXT NOT NULL,
         language TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS job_ocr_status (
+        job_id TEXT PRIMARY KEY, completed INTEGER NOT NULL, total INTEGER NOT NULL, failed_pages TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS pages (
         edition_id TEXT NOT NULL, page INTEGER NOT NULL, text TEXT NOT NULL,
         characters INTEGER NOT NULL, needs_ocr INTEGER NOT NULL,
@@ -80,7 +83,8 @@ def error(status: int, code: str, message: str, retryable: bool = False):
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message, "retryable": retryable}})
 
 
-def process_job(job_id: str, data: bytes):
+def process_job(job_id: str, data: bytes, english_pdf: bool = False):
+
     try:
         with connect() as db:
             db.execute("UPDATE jobs SET status=?,stage=?,progress=? WHERE id=?", ("processing", "extracting_pages", 10, job_id))
@@ -90,19 +94,37 @@ def process_job(job_id: str, data: bytes):
         candidates = separate_pdf(data)
         with connect() as db:
             language = db.execute("SELECT language FROM jobs WHERE id=?", (job_id,)).fetchone()["language"]
-        candidates = refine_candidates(pages, candidates, language)
+        refinement_warning = None
+        refined = False
+        try:
+            candidates = refine_candidates(pages, candidates, language)
+            refined = bool(os.environ.get("UPSC_AI_ADAPTER", "").strip())
+        except RuntimeError as exc:
+            if str(exc) != "OpenRouter request failed with HTTP 429":
+                raise
+            log.warning("OpenRouter rate limit for job %s; continuing without AI refinement", job_id)
+            refinement_warning = "OpenRouter rate limit reached. Articles were extracted without AI refinement and need review."
+            for candidate in candidates:
+                candidate.setdefault("review_reasons", []).append("AI refinement unavailable due to OpenRouter rate limit")
+        if english_pdf:
+            from .docling_fallback import apply_fallback
+            def report_ocr(completed, total, failed_pages):
+                with connect() as db:
+                    db.execute("INSERT OR REPLACE INTO job_ocr_status VALUES (?,?,?,?)", (job_id, completed, total, json.dumps(failed_pages)))
+                    db.execute("UPDATE jobs SET stage=?,progress=? WHERE id=?", ("ocr_pages", 60 + (35 * completed // total), job_id))
+            candidates = apply_fallback(data, pages, candidates, report=report_ocr)
         with connect() as db:
             db.executemany("INSERT INTO pages VALUES (?,?,?,?,?)", [(job_id, p["page"], p["text"], p["characters"], int(p["needs_ocr"])) for p in pages])
-            method = "ai_adapter" if os.environ.get("UPSC_AI_ADAPTER", "").strip() else "adaptive_layout"
+            method = "ai_adapter" if refined else "adaptive_layout"
             for c in candidates:
                 article_id = str(uuid4())
                 db.execute("INSERT INTO article_candidates VALUES (?,?,?,?,?,?,?)",
                            (article_id, job_id, c["page"], c["headline"], c["text"], *c["bbox_hint"]))
                 db.execute("INSERT INTO article_reviews VALUES (?,?,?)",
-                           (article_id, json.dumps(c.get("review_reasons", [])), method))
+                           (article_id, json.dumps(c.get("review_reasons", [])), ("docling_ocr" if c.get("method") == "docling_ocr" else method)))
                 db.execute("INSERT INTO story_sources VALUES (?,?,?)",
                            (article_id, json.dumps(c.get("source_pages", [c["page"]])), c.get("continued_on")))
-            db.execute("UPDATE jobs SET status=?,stage=?,progress=?,edition_id=? WHERE id=?", ("ready", "articles_detected", 100, job_id, job_id))
+            db.execute("UPDATE jobs SET status=?,stage=?,progress=?,edition_id=?,error=? WHERE id=?", ("ready", "articles_detected", 100, job_id, refinement_warning, job_id))
     except Exception as exc:
         log.exception("PDF extraction failed for job %s", job_id)
         message = str(exc) if isinstance(exc, ExtractionError) else "An internal extraction error occurred."
@@ -111,7 +133,7 @@ def process_job(job_id: str, data: bytes):
 
 
 @app.post("/api/v1/editions", status_code=202)
-async def upload(background_tasks: BackgroundTasks, file: UploadFile = File(...), study_language: str = Form(...)):
+async def upload(background_tasks: BackgroundTasks, file: UploadFile = File(...), study_language: str = Form(...), english_pdf: bool = Form(False)):
     if study_language not in {"en", "hi"}:
         return error(422, "invalid_language", "Study language must be en or hi.")
     if not file.filename or not file.filename.lower().endswith(".pdf"):
@@ -125,7 +147,7 @@ async def upload(background_tasks: BackgroundTasks, file: UploadFile = File(...)
     job_id = str(uuid4())
     with connect() as db:
         db.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)", (job_id, "queued", "queued", 0, None, None, Path(file.filename).name, study_language))
-    background_tasks.add_task(process_job, job_id, data)
+    background_tasks.add_task(process_job, job_id, data, english_pdf)
     return {"job_id": job_id}
 
 
@@ -153,9 +175,12 @@ async def image_ad_check(file: UploadFile = File(...), page_number: int = Form(.
 def job(job_id: str):
     with connect() as db:
         row = db.execute("SELECT status,stage,progress,edition_id,error FROM jobs WHERE id=?", (job_id,)).fetchone()
+        ocr = db.execute("SELECT completed,total,failed_pages FROM job_ocr_status WHERE job_id=?", (job_id,)).fetchone()
     if row is None:
         return error(404, "not_found", "Job not found.")
     result = dict(row)
+    if ocr:
+        result["ocr"] = {"completed": ocr["completed"], "total": ocr["total"], "failed_pages": json.loads(ocr["failed_pages"])}
     result["error"] = {"code": "extraction_failed", "message": result["error"], "retryable": False} if result["error"] else None
     return result
 
@@ -208,6 +233,33 @@ def _visible_candidates(rows):
     return [dict(row) for row in rows if not classify_advertisement(row["headline"], row["text"])["is_advertisement"]]
 
 
+def delete_edition_data(db, edition_ids):
+    for edition_id in edition_ids:
+        db.execute("DELETE FROM article_reviews WHERE article_id IN (SELECT id FROM article_candidates WHERE edition_id=?)", (edition_id,))
+        db.execute("DELETE FROM story_sources WHERE article_id IN (SELECT id FROM article_candidates WHERE edition_id=?)", (edition_id,))
+        db.execute("DELETE FROM article_candidates WHERE edition_id=?", (edition_id,))
+        db.execute("DELETE FROM pages WHERE edition_id=?", (edition_id,))
+        db.execute("DELETE FROM job_ocr_status WHERE job_id IN (SELECT id FROM jobs WHERE edition_id=?)", (edition_id,))
+        db.execute("DELETE FROM jobs WHERE edition_id=? AND status='ready'", (edition_id,))
+
+
+@app.delete("/api/v1/real/editions")
+def delete_all_editions():
+    with connect() as db:
+        ids = [row["edition_id"] for row in db.execute("SELECT edition_id FROM jobs WHERE status='ready' AND edition_id IS NOT NULL")]
+        delete_edition_data(db, ids)
+    return {"deleted": len(ids)}
+
+
+@app.delete("/api/v1/real/editions/{edition_id}")
+def delete_edition(edition_id: str):
+    with connect() as db:
+        if not db.execute("SELECT 1 FROM jobs WHERE edition_id=? AND status='ready'", (edition_id,)).fetchone():
+            return error(404, "not_found", "Newspaper not found.")
+        delete_edition_data(db, [edition_id])
+    return {"deleted": 1}
+
+
 @app.get("/api/v1/real/editions")
 def real_editions():
     with connect() as db:
@@ -226,11 +278,15 @@ def real_edition(edition_id: str):
         job_row = db.execute("SELECT edition_id,filename FROM jobs WHERE edition_id=? AND status='ready'", (edition_id,)).fetchone()
         if not job_row:
             return error(404, "not_found", "Edition not found.")
+        ocr = db.execute("SELECT completed,total,failed_pages FROM job_ocr_status WHERE job_id=?", (edition_id,)).fetchone()
         rows = db.execute("SELECT a.*,s.source_pages,s.continued_on,r.reasons,r.method FROM article_candidates a LEFT JOIN story_sources s ON s.article_id=a.id LEFT JOIN article_reviews r ON r.article_id=a.id WHERE edition_id=? ORDER BY page,y DESC,x", (edition_id,)).fetchall()
     candidates = _visible_candidates(rows)
-    return {"id": edition_id, "filename": job_row["filename"],
+    result = {"id": edition_id, "filename": job_row["filename"],
             "candidates": [{"id": row["id"], "page": row["page"], "headline": row["headline"], **_sources(row)} for row in candidates],
             "excluded_advertisements": len(rows) - len(candidates)}
+    if ocr:
+        result["ocr"] = {"completed": ocr["completed"], "total": ocr["total"], "failed_pages": json.loads(ocr["failed_pages"])}
+    return result
 
 
 @app.get("/api/v1/real/articles/{article_id}")
@@ -244,6 +300,19 @@ def real_article(article_id: str):
     item = dict(row)
     item.pop("reasons")
     return {**item, **_sources(row)}
+
+
+@app.post("/api/v1/real/articles/{article_id}/summary")
+def real_article_summary(article_id: str, language: str = Query("en", pattern="^(en|hi)$")):
+    article = real_article(article_id)
+    if isinstance(article, JSONResponse):
+        return article
+    try:
+        return generate_summary(article["headline"], article["text"], language)
+    except ValueError as exc:
+        return error(502, "generation_error", str(exc), True)
+    except RuntimeError as exc:
+        return error(502, "provider_error", str(exc), True)
 
 
 @app.post("/api/v1/real/articles/{article_id}/practice")

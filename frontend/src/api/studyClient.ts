@@ -21,7 +21,7 @@ import type {
  */
 export interface StudyClient {
   readonly mode: "mock" | "http";
-  createEdition(file: File, studyLanguage: Lang, signal?: AbortSignal): Promise<{ job_id: string }>;
+  createEdition(file: File, studyLanguage: Lang, signal?: AbortSignal, englishPdf?: boolean): Promise<{ job_id: string }>;
   getJob(jobId: string, signal?: AbortSignal): Promise<Job>;
   listEditions(signal?: AbortSignal): Promise<{ items: Edition[] }>;
   getEdition(editionId: string, signal?: AbortSignal): Promise<EditionDetail>;

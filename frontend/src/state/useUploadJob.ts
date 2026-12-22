@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StudyClient } from "../api/studyClient";
 import { ApiError, isAbortError, toApiError } from "../api/errors";
-import type { Lang } from "../types/api";
+import type { Job, Lang } from "../types/api";
 
 export const POLL_INTERVAL_MS = 2000;
-export const POLL_TIMEOUT_MS = 5 * 60 * 1000;
+export const POLL_TIMEOUT_MS = 30 * 60 * 1000;
 
 export type FileProblem = "not_pdf" | "empty" | "multiple";
 
@@ -25,6 +25,7 @@ export interface UploadState {
   stage: string | null;
   progress: number | null;
   editionId: string | null;
+  ocr: Job["ocr"] | null;
   error: ApiError | null;
   jobId: string | null;
 }
@@ -36,6 +37,7 @@ const initial: UploadState = {
   stage: null,
   progress: null,
   editionId: null,
+  ocr: null,
   error: null,
   jobId: null,
 };
@@ -50,7 +52,7 @@ export function validateFile(file: File): FileProblem | null {
 /**
  * Upload + polling state machine. The File lives only in memory.
  * Polling stops on unmount, on replacement/removal of the file, on a terminal status,
- * and after five minutes (phase "interrupted", resumable).
+ * and after 30 minutes (phase "interrupted", resumable).
  */
 export function useUploadJob(client: StudyClient, language: Lang) {
   const [state, setState] = useState<UploadState>(initial);
@@ -80,7 +82,7 @@ export function useUploadJob(client: StudyClient, language: Lang) {
           setState((s) => ({
             ...s,
             phase: "interrupted",
-            error: new ApiError({ code: "poll_timeout", message: "Stopped waiting after five minutes", retryable: true }),
+            error: new ApiError({ code: "poll_timeout", message: "Stopped waiting after 30 minutes", retryable: true }),
           }));
           return;
         }
@@ -91,7 +93,7 @@ export function useUploadJob(client: StudyClient, language: Lang) {
           if (run !== runRef.current) return;
           if (job.status === "ready") {
             lockRef.current = false;
-            setState((s) => ({ ...s, phase: "ready", stage: job.stage, progress: job.progress ?? 100, editionId: job.edition_id, error: null }));
+            setState((s) => ({ ...s, phase: "ready", stage: job.stage, progress: job.progress ?? 100, editionId: job.edition_id, ocr: job.ocr ?? null, error: null }));
             return;
           }
           if (job.status === "failed") {
@@ -115,6 +117,7 @@ export function useUploadJob(client: StudyClient, language: Lang) {
             phase: job.status === "queued" ? "queued" : "processing",
             stage: job.stage,
             progress: job.progress,
+            ocr: job.ocr ?? null,
             error: null,
           }));
           timerRef.current = setTimeout(() => void tick(), POLL_INTERVAL_MS);
@@ -130,15 +133,15 @@ export function useUploadJob(client: StudyClient, language: Lang) {
   );
 
   const start = useCallback(
-    async (file: File) => {
+    async (file: File, englishPdf = false) => {
       if (lockRef.current) return; // prevents double submission
       lockRef.current = true;
       const run = ++runRef.current;
       const ctrl = new AbortController();
       ctrlRef.current = ctrl;
-      setState((s) => ({ ...s, phase: "submitting", error: null, stage: null, progress: null, editionId: null, jobId: null }));
+      setState((s) => ({ ...s, phase: "submitting", error: null, stage: null, progress: null, editionId: null, ocr: null, jobId: null }));
       try {
-        const { job_id } = await client.createEdition(file, language, ctrl.signal);
+        const { job_id } = await client.createEdition(file, language, ctrl.signal, englishPdf);
         if (run !== runRef.current) return;
         setState((s) => ({ ...s, phase: "queued", jobId: job_id }));
         poll(job_id, run);
@@ -172,8 +175,8 @@ export function useUploadJob(client: StudyClient, language: Lang) {
     setState(initial);
   }, [stop]);
 
-  const submit = useCallback(() => {
-    if (state.file && (state.phase === "idle" || state.phase === "failed")) void start(state.file);
+  const submit = useCallback((englishPdf = false) => {
+    if (state.file && (state.phase === "idle" || state.phase === "failed")) void start(state.file, englishPdf);
   }, [state.file, state.phase, start]);
 
   const resume = useCallback(() => {
