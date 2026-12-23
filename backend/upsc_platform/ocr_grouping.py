@@ -83,6 +83,13 @@ def _owner(block, anchors, column):
               (abs(h.left - block.left) < .18 * column and block.width <= 1.4 * column)]
     if direct:
         return max(direct, key=lambda h: (h.bottom, h.covers(block), -abs(h.left - block.left)))
+    # Continuation across columns: a block whose column has no headline of its
+    # own continues the story of the headline in the column strictly to its
+    # left. This is chosen as a last resort, after every headline that actually
+    # belongs to the block's column has been ruled out.
+    left = [h for h in above if h.right <= block.left]
+    if left:
+        return max(left, key=lambda h: h.bottom)
     # A short headline can have another column before the next headline in its row.
     for h in reversed(above):
         if h.width >= column or not 0 < block.left - h.left < 1.35 * column:
@@ -154,9 +161,14 @@ def group_blocks(blocks, page, width, height):
 
     results = []
     if orphan:
-        # Keep unassigned material separate from named articles.
-        for b in orphan:
-            groups[Block("unknown", f"OCR page {page}", b.left, b.top, b.right, b.bottom)] = [b]
+        # Keep unassigned material separate from named articles. All of the
+        # page's unassigned blocks join a single unassigned story so they are
+        # not scattered into one fake candidate per block.
+        left = min(b.left for b in orphan)
+        top = min(b.top for b in orphan)
+        right = max(b.right for b in orphan)
+        bottom = max(b.bottom for b in orphan)
+        groups[Block("unknown", f"OCR page {page}", left, top, right, bottom)] = orphan
     for h, body in groups.items():
         intro = [b for b in body if b.bottom <= h.top]
         story, notes = _story_order([b for b in body if b not in intro], column)
