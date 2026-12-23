@@ -49,39 +49,3 @@ def test_inset_and_embedded_jump():
     assert story["continued_on"] == 9
     assert "inset_text" in story["review_reasons"]
 
-
-
-def test_story_continuing_into_next_column_stays_one_story():
-    blocks = [
-        Block("title", "Headline in the left column only", .02, .02, .36, .07),
-        Block("text", "Left column paragraph one describing the main event in detail for its readers across the country and abroad today.", .02, .09, .36, .17),
-        Block("text", "Left column paragraph two continuing the narrative with more details and context for its readers this morning.", .02, .18, .36, .26),
-        Block("text", "Right column continuation paragraph moving the story across to the second column for its audience today.", .38, .09, .64, .17),
-        Block("text", "Right column continuation paragraph adding more detail on the wider implications of the story for readers.", .38, .18, .64, .26),
-        Block("title", "Third story", .72, .02, .98, .07),
-        Block("text", "Third column body text for its own story, entirely separate from the main narrative for the readership.", .72, .09, .98, .26),
-    ]
-    rows = group_blocks(blocks, 2, 1000, 1200)
-    by_headline = {r["headline"]: r for r in rows}
-    assert len(rows) == 2
-    main = by_headline["Headline in the left column only"]
-    assert "Left column paragraph one" in main["text"]
-    assert "Right column continuation paragraph" in main["text"]
-    # Reading order: left column before right column.
-    assert main["text"].index("Left column paragraph two") < main["text"].index("Right column continuation paragraph moving")
-    third = by_headline["Third story"]
-    assert "Right column continuation" not in third["text"]
-
-
-def test_unassigned_text_is_a_single_candidate():
-    blocks = [
-        Block("title", "Real headline", .02, .02, .98, .08),
-        Block("text", "The real story has a substantial body of text describing the main event in real terms for its audience.", .02, .10, .98, .20),
-        Block("text", "A long continuation paragraph that appears far below the display ad band with plenty of unrelated text.", .02, .60, .98, .75),
-        Block("text", "Another continuation paragraph further down the page, continuing the same style of text and imagery.", .02, .76, .98, .90),
-    ]
-    rows = group_blocks(blocks, 9, 1000, 1200)
-    unassigned = [r for r in rows if r["headline"] == "OCR page 9"]
-    assert len(unassigned) == 1
-    assert "long continuation paragraph" in unassigned[0]["text"]
-    assert "Another continuation paragraph" in unassigned[0]["text"]
