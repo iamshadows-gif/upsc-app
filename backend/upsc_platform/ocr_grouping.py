@@ -79,10 +79,17 @@ def _anchors(blocks, column):
 
 def _owner(block, anchors, column):
     above = [h for h in anchors if h.bottom <= block.top + .003 and h.top < block.top]
-    direct = [h for h in above if h.covers(block) >= .48 or
-              (abs(h.left - block.left) < .18 * column and block.width <= 1.4 * column)]
-    if direct:
-        return max(direct, key=lambda h: (h.bottom, h.covers(block), -abs(h.left - block.left)))
+    # A spanning headline that geometrically contains the block is the strongest
+    # evidence of ownership and must dominate, regardless of the anchor's bottom
+    # edge or the distance of its left edge. Weak left-match fallbacks (narrow
+    # sidebars, kickers) may not outrank it.
+    strong = [h for h in above if h.covers(block) >= .48]
+    if strong:
+        return max(strong, key=lambda h: (h.bottom, h.covers(block), -abs(h.left - block.left)))
+    weak = [h for h in above
+            if abs(h.left - block.left) < .18 * column and block.width <= 1.4 * column]
+    if weak:
+        return max(weak, key=lambda h: (h.bottom, h.covers(block), -abs(h.left - block.left)))
     # A short headline can have another column before the next headline in its row.
     for h in reversed(above):
         if h.width >= column or not 0 < block.left - h.left < 1.35 * column:
@@ -116,12 +123,52 @@ def _story_order(body, column):
     return _reading_order([b for b in body if b not in notes], column), notes
 
 
+def _merge_headline_lines(blocks):
+    """Join stacked title lines that form one multi-line headline into a single
+    title block. Only large title labels are merged -- kickers, section labels
+    and sidebar index entries are left as their own anchors."""
+    consumed = set()
+    out, others = [], []
+    titles = [b for b in blocks if b.label == "title"]
+    others = [b for b in blocks if b.label != "title"]
+    for b in sorted(titles, key=lambda b: (b.top, b.left)):
+        if id(b) in consumed:
+            continue
+        chain = [b]
+        consumed.add(id(b))
+        while True:
+            nxt = min((c for c in titles if id(c) not in consumed
+                       and -0.01 <= c.top - chain[-1].bottom < .012
+                       and abs(c.left - chain[-1].left) < .03),
+                      key=lambda c: c.top, default=None)
+            if nxt is None:
+                break
+            chain.append(nxt)
+            consumed.add(id(nxt))
+        if len(chain) == 1:
+            out.append(b)
+        else:
+            out.append(Block("title", " ".join(c.text for c in chain),
+                             min(c.left for c in chain), min(c.top for c in chain),
+                             max(c.right for c in chain), max(c.bottom for c in chain)))
+    return out + others
+
+
 def group_blocks(blocks, page, width, height):
     blocks = sorted({b for b in blocks if b.width > 0 and b.bottom > b.top
                      and b.text.strip() and b.label in HEADINGS | {"text", "list_item"}},
                     key=lambda b: (b.top, b.left, b.text, b.label, b.right, b.bottom))
+    blocks = _merge_headline_lines(blocks)
+    # Estimate a normal body-column width from the text blocks. A few
+    # page-width spanning lines (kickers, captions) must not dominate the
+    # median -- only then fall back to the narrower body estimate.
     widths = [b.width for b in blocks if b.label == "text" and len(b.text) >= 85]
     column = median(widths) if widths else .15
+    if column > .45:
+        narrow = [b.width for b in blocks
+                  if b.label == "text" and b.width <= .45 and b.width > 0]
+        if len(narrow) >= 5:
+            column = median(narrow)
     anchors = _anchors(blocks, column)
     groups = {h: [] for h in anchors}
     orphan = []
