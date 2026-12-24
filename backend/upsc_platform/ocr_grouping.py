@@ -77,32 +77,6 @@ def _anchors(blocks, column):
     return headings
 
 
-def _continuation_owner(block, anchors, groups, column):
-    """A block in a column to the right of this headline's column is a plausible
-    continuation of that headline's story -- but only with evidence:
-
-    - the headline is narrow (not a full-page spanning banner), so a story really
-      lives in its column;
-    - the story has already started in that column (at least one assigned body block);
-    - the block is prose-like (not a display-ad-style uppercase label).
-
-    Without evidence the block stays unassigned. Inheriting from a spanning
-    headline is never allowed, and blocks under display-ad gaps are excluded by
-    the ad-gap rule in group_blocks.
-    """
-    if block.text.isupper():
-        return None
-    for h in anchors:
-        if h.width >= column * 1.5:
-            continue
-        if h.right > block.left:
-            continue  # spanning/headline already covers the block (direct match)
-        if not groups.get(h):
-            continue  # story has not started in that column
-        return h
-    return None
-
-
 def _owner(block, anchors, column):
     above = [h for h in anchors if h.bottom <= block.top + .003 and h.top < block.top]
     direct = [h for h in above if h.covers(block) >= .48 or
@@ -164,8 +138,6 @@ def group_blocks(blocks, page, width, height):
             owner = strap
         else:
             owner = _owner(b, anchors, column)
-            if owner is None:
-                owner = _continuation_owner(b, anchors, groups, column)
         if owner and b.top - owner.bottom > .14:
             # A large empty band often separates a display ad from the article above.
             last = max((item.bottom for item in groups[owner]), default=owner.bottom)
